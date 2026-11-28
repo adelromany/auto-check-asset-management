@@ -59,6 +59,13 @@ if not Path(DOCUMENTS_DIR).is_absolute():
 # Optional full path to LibreOffice's soffice(.exe) for the PDF "Print form".
 # Empty = look on PATH, then the standard Windows install folders.
 SOFFICE_PATH = os.getenv("SOFFICE_PATH", "").strip()
+# Server-side printing of the filled form through Microsoft Word COM.
+# PRINT_PRINTER must be a queue installed on the server (Get-Printer -Name).
+PRINT_PRINTER = os.getenv("PRINT_PRINTER", r"\\10.42.60.22\MDT").strip()
+PRINT_OUTPUT_DIR = os.getenv("PRINT_OUTPUT_DIR", "./data/print")
+if not Path(PRINT_OUTPUT_DIR).is_absolute():
+    PRINT_OUTPUT_DIR = str((PROJECT_ROOT / PRINT_OUTPUT_DIR).resolve())
+PRINT_TIMEOUT_SECONDS = int(os.getenv("PRINT_TIMEOUT_SECONDS", "120"))
 FORMS_DIR = os.getenv("FORMS_DIR", "forms")
 if not Path(FORMS_DIR).is_absolute():
     FORMS_DIR = str((PROJECT_ROOT / FORMS_DIR).resolve())

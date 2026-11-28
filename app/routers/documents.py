@@ -14,7 +14,7 @@ from app import config
 from app.clients.snipeit import SnipeItClient, SnipeItError
 from app.dependencies import current_user, get_session, get_snipeit_client
 from app.domain.errors import HandoverError
-from app.dto.handover import DocumentOut, HandoverDetail
+from app.dto.handover import DocumentOut, FormPrintOut, HandoverDetail
 from app.routers.http_errors import (
     handover_detail,
     handover_http_error,
@@ -88,6 +88,30 @@ async def download_form(
         content=form.content,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={**headers, "Content-Disposition": f'attachment; filename="{form.filename}"'},
+    )
+
+
+@router.post("/{handover_id}/print", response_model=FormPrintOut)
+async def print_form(
+    handover_id: uuid.UUID,
+    user: dict = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> FormPrintOut:
+    """Send the filled form to the fixed printer configured on the server."""
+    service = FormService(session, forms_dir=config.FORMS_DIR)
+    try:
+        printed = await service.print_form(
+            handover_id,
+            actor=user["email"],
+            fallback_engineer_name=user.get("name") or "",
+        )
+    except HandoverError as exc:
+        raise handover_http_error(exc) from exc
+    return FormPrintOut(
+        printer=printed.printer,
+        filename=printed.form.filename,
+        template=printed.form.template,
+        hardware_missing=printed.form.hardware_missing,
     )
 
 

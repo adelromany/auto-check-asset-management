@@ -126,3 +126,72 @@ def test_real_templates_receive_hardware() -> None:
         text = html.unescape(_document_text(fill_form(source.read_bytes(), engineer="Alex", hardware=hardware)))
         assert hardware["serial"] in text and hardware["model"] in text
         assert hardware["processor"] in text and hardware["ram"] in text
+
+
+def test_mylo_serial_header_is_not_overwritten() -> None:
+    text = html.unescape(
+        _document_text(
+            fill_form(
+                (Path("forms") / "Mylo.docx").read_bytes(),
+                engineer="Alex",
+                hardware={"serial": "TEST-SN-0001"},
+            )
+        )
+    )
+    # The header cell stays "Serial"; the value is written once, not into it.
+    assert "Serial" in text
+    assert text.count("TEST-SN-0001") == 1
+
+
+def test_fills_date_and_technician_code_labels() -> None:
+    template = _docx(
+        b"<w:document><w:body>"
+        b"<w:p><w:r><w:t>\xd8\xa7\xd9\x84\xd8\xaa\xd8\xa7\xd8\xb1\xd9\x8a\xd9\x80\xd9\x80\xd9\x80\xd8\xae :   /   /</w:t></w:r></w:p>"
+        b"<w:p><w:r><w:t>\xd8\xa7\xd9\x84\xd8\xb1\xd9\x82\xd9\x85 \xd8\xa7\xd9\x84\xd9\x88\xd8\xb8\xd9\x8a\xd9\x81\xd9\x8a \xd9\x84\xd9\x85\xd9\x87\xd9\x86\xd8\xaf\xd8\xb3 \xd8\xa7\xd9\x84\xd8\xaf\xd8\xb9\xd9\x85 \xd8\xa7\xd9\x84\xd9\x81\xd9\x86\xd9\x8a:</w:t></w:r></w:p>"
+        b"<w:p><w:r><w:t>{{ENGINEER}}</w:t></w:r></w:p>"
+        b"</w:body></w:document>"
+    )
+
+    result = fill_form(
+        template,
+        engineer="Alex",
+        hardware={},
+        technician="Alex",
+        technician_code="E123",
+        date="28 / 11 / 2026",
+    )
+
+    text = html.unescape(_document_text(result))
+    assert "28 / 11 / 2026" in text
+    assert "E123" in text
+
+
+def test_real_templates_receive_date_and_technician() -> None:
+    for name in ("B.tech.docx", "Mylo.docx"):
+        source = Path("forms") / name
+        text = html.unescape(
+            _document_text(
+                fill_form(
+                    source.read_bytes(),
+                    engineer="Alex",
+                    hardware={},
+                    technician="Alex",
+                    technician_code="E123",
+                    date="28 / 11 / 2026",
+                )
+            )
+        )
+        assert "28 / 11 / 2026" in text
+    mylo = html.unescape(
+        _document_text(
+            fill_form(
+                (Path("forms") / "Mylo.docx").read_bytes(),
+                engineer="Alex",
+                hardware={},
+                technician="Alex",
+                technician_code="E123",
+                date="28 / 11 / 2026",
+            )
+        )
+    )
+    assert "E123" in mylo

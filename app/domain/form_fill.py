@@ -129,22 +129,52 @@ def _fill_inline(paragraph: bytes, hardware: dict[str, str]) -> bytes:
     return _replace_text(paragraph, replaced) if replaced != original else paragraph
 
 
+def _set_after_colon(paragraph: bytes, value: str) -> bytes:
+    """Keep the label and its colon, replace whatever follows it."""
+    original = _text(paragraph)
+    colon = original.find(":")
+    if colon < 0:
+        colon = original.find("：")
+    if colon < 0:
+        return paragraph
+    return _replace_text(paragraph, f"{original[:colon + 1]} {value}".rstrip())
+
+
+def _fill_label(paragraph: bytes, values: dict[str, str]) -> bytes:
+    """Fill a value after an Arabic/English label such as date or technician."""
+    text = _text(paragraph).replace("\u0640", "")
+    for label, key in (
+        ("الرقم الوظيفي لمهندس الدعم الفني", "technician_code"),
+        ("التاريخ", "date"),
+        ("Technician", "technician"),
+    ):
+        if label in text and values.get(key):
+            return _set_after_colon(paragraph, values[key])
+    return paragraph
+
+
 def _fill_row(row: bytes, hardware: dict[str, str]) -> bytes:
     cells = list(_CELL_RE.finditer(row))
     if len(cells) < 2:
         return row
     labels = [_text(cell.group(0)).strip().casefold() for cell in cells]
     key = None
+    label_index = None
     for label, candidate in (
         ("processor", "processor"), ("ram", "ram"), ("hard disk", "disk"),
         ("model", "model"), ("serial", "serial"),
     ):
         if label in labels:
             key = candidate
+            label_index = labels.index(label)
             break
-    if not key or not hardware.get(key):
+    if not key or label_index is None or not hardware.get(key):
         return row
-    target = cells[1] if key in {"model", "serial"} and len(cells) == 2 else cells[-1]
+    # The label may sit in the last column (e.g. Mylo's "Serial" header), in
+    # which case this row has no value cell and must be left untouched.
+    if label_index == len(cells) - 1:
+        return row
+    target = cells[label_index + 1] if len(cells) == 2 else cells[-1]
     paragraphs = list(_PARAGRAPH_RE.finditer(target.group(0)))
     if not paragraphs:
         return row
@@ -155,7 +185,7 @@ def _fill_row(row: bytes, hardware: dict[str, str]) -> bytes:
     return row[:target.start()] + cell + row[target.end():]
 
 
-def fill_form(docx_bytes: bytes, *, engineer: str, hardware: dict) -> bytes:
+def fill_form(docx_bytes: bytes, *, engineer: str, hardware: dict, technician: str = "", technician_code: str = "", date: str = "") -> bytes:
     """Fill hardware in document.xml and the engineer wherever it occurs."""
     values = {key: str(value).strip() for key, value in hardware.items() if value is not None and str(value).strip()}
     output, found = _rewrite_docx(
@@ -164,9 +194,16 @@ def fill_form(docx_bytes: bytes, *, engineer: str, hardware: dict) -> bytes:
     if not found:
         raise TemplateError(f"Placeholder {PLACEHOLDER} not found in the template")
 
+    extra = {
+        "date": str(date or "").strip(),
+        "technician": str(technician or engineer or "").strip(),
+        "technician_code": str(technician_code or "").strip(),
+    }
+
     def hardware_xml(content: bytes) -> bytes:
         content = _PARAGRAPH_RE.sub(lambda m: _fill_inline(m.group(0), values), content)
-        return _ROW_RE.sub(lambda m: _fill_row(m.group(0), values), content)
+        content = _ROW_RE.sub(lambda m: _fill_row(m.group(0), values), content)
+        return _PARAGRAPH_RE.sub(lambda m: _fill_label(m.group(0), extra), content)
 
     output, _ = _rewrite_docx(output, hardware_xml)
     return output

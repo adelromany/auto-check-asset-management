@@ -12,22 +12,43 @@ The HQ Portal runs locally on your Windows PC. Snipe-IT is an optional separate 
 | Snipe-IT development instance | `http://localhost:8081` | IT engineer and portal API |
 | Device agent | Downloaded from the portal | Employee device; reports to the portal |
 
-## PDF printing
+## Server-side printing
 
-**Print form** converts the Word form to PDF on the server. Download Word works without a converter.
-If no converter is found, **Print form** downloads the Word file and shows
-"PDF printing is not available on the server (needs Microsoft Word or LibreOffice)".
-This is a server-side converter problem, not a printer problem.
+**Print** sends the filled Word form straight to the fixed queue in
+`PRINT_PRINTER` through Microsoft Word 2021 COM. It does not use Ghostscript
+and does not convert to PDF first. **Download** always works without a printer.
+**Open** shows the filled form as a PDF in a new tab.
+
+1. Install the queue on the server once (an administrator):
+
+   ```powershell
+   Add-Printer -ConnectionName '\\10.42.60.22\MDT'
+   Get-Printer -Name '\\10.42.60.22\MDT'
+   ```
+
+   The queue must show `Normal`, not `Offline` or `ServerOffline`.
+2. Microsoft Word must be installed and the portal must run under a signed-in
+   user (as `scripts/start.ps1` does). Word through COM usually does not work
+   when the portal runs as a Windows service.
+3. Set `PRINT_PRINTER` in `.env` (default `\\10.42.60.22\MDT`) and make sure the
+   service account can write to `PRINT_OUTPUT_DIR`.
+4. Restart the portal and print a form. A 503 means the queue is missing or
+   offline; the message names the queue.
+
+## Open form (PDF)
+
+**Open** renders the same filled form to PDF in a new tab. Microsoft Word
+(`docx2pdf`) is tried first; LibreOffice is the fallback. If neither is
+available the tab shows "PDF printing is not available on this server"; Print
+and Download still work.
 
 1. **Microsoft Word (first choice).** `docx2pdf` is in `requirements.txt` for Windows;
-   run `.\.venv\Scripts\pip install -r requirements.txt`. Word must be installed and the
-   portal must run under a signed-in user (as `scripts/start.ps1` does). Word through COM
-   usually does not work when the portal runs as a Windows service.
+   run `.\.venv\Scripts\pip install -r requirements.txt`.
 2. **LibreOffice (fallback, used when Word is missing or fails).** Install it, for example
    `winget install --id TheDocumentFoundation.LibreOffice -e`. `soffice.exe` is found from
    `SOFFICE_PATH` in `.env`, then `PATH`, then `C:\Program Files\LibreOffice\program` and
    `C:\Program Files (x86)\LibreOffice\program`.
-3. Restart the portal. Open `/api/health`: `"pdf_print": "available"` means printing works.
+3. Restart the portal. Open `/api/health`: `"pdf_print": "available"` means PDF rendering works.
 4. Run `python tools/check_pdf_render.py`; it must print an `OK` line for both
    B.tech and Mylo forms.
 
@@ -103,6 +124,9 @@ The repository is `https://github.com/adelromany/auto-check-asset-management.git
    | `DOCUMENTS_DIR` | `./data/documents` | Set storage path if needed | Safe default |
    | `FORMS_DIR` | `forms` | Folder containing company Word templates | Safe default |
    | `SOFFICE_PATH` | `C:\Program Files\LibreOffice\program\soffice.exe` | Only when LibreOffice is not on `PATH` or in a standard folder (see PDF printing) | No |
+   | `PRINT_PRINTER` | `\\10.42.60.22\MDT` | Queue installed on the server (`Get-Printer`); an administrator installs it once | Required for server printing |
+   | `PRINT_OUTPUT_DIR` | `./data/print` | Temporary folder for the rendered form; the service account needs write access | Safe default |
+   | `PRINT_TIMEOUT_SECONDS` | `120` | Set by operator | Safe default |
    | `DOCUMENT_MAX_BYTES` | `10485760` (10 MiB) | Set by operator | Safe default |
    | `SNIPEIT_TIMEOUT_SECONDS` | `10` | Set by operator | Safe default |
    | `SNIPEIT_URL` | `http://localhost:8081` | Snipe-IT administrator | Optional for portal-only setup |

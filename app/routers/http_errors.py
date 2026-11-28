@@ -22,6 +22,7 @@ from app.domain.errors import (
     DeviceNotInSnipeIt,
     DocumentNotFound,
     DocumentTooLarge,
+    FormPrintFailed,
     FormTemplateNotFound,
     HandoverAlreadyExists,
     HandoverCancelled,
@@ -87,7 +88,7 @@ def handover_http_error(exc: HandoverError) -> HTTPException:
         return HTTPException(status_code=404, detail=str(exc))
     if isinstance(exc, DeviceNotInSnipeIt):
         return HTTPException(status_code=422, detail=str(exc))
-    if isinstance(exc, SnipeItUnreachable):
+    if isinstance(exc, (SnipeItUnreachable, FormPrintFailed)):
         return HTTPException(status_code=503, detail=str(exc))
     if isinstance(exc, _UNPROCESSABLE_ERRORS):
         return HTTPException(status_code=422, detail=str(exc))

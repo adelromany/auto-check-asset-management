@@ -624,6 +624,8 @@ async def test_case_page_links_device_check_and_explains_manual_confirmations(
     # /device-check URL still moves to /sync and keeps the case.
     assert "data-check-device" in case_page.text
     assert 'data-print-form' in case_page.text
+    assert f"/api/handovers/{handover_id}/form?format=pdf" in case_page.text
+    assert f"/api/handovers/{handover_id}/form?format=docx" in case_page.text
     assert 'data-device-results' in case_page.text
 
     device_check = await api.client.get(

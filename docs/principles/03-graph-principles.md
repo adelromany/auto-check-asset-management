@@ -65,7 +65,8 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/services/software_check.py | service | override and re-evaluation of software checks |
 | module | app/services/snipeit_ops.py | service | recipient search/confirm, preview, checkin and verified checkout |
 | module | app/services/documents.py | service | printable report, safe scan storage, download and verified push |
-| module | app/services/forms.py | service | company template lookup and generated handover form |
+| module | app/services/forms.py | service | company template lookup, filled handover form, server print and PDF tab |
+| module | app/services/printing.py | service | Microsoft Word COM printing to the fixed queue |
 | module | app/services/pdf_render.py | service | LibreOffice (SOFFICE_PATH, PATH, standard Windows folders) DOCX-to-PDF conversion and print-availability check |
 | module | app/services/recipient_search.py | service | recipient lookup shared by case screens; exact employee code first |
 | module | app/services/device_live.py | service | shared live device lookup and holder persistence |

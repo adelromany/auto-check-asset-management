@@ -22,6 +22,7 @@ import app.dependencies
 import app.main
 from app import config
 from app.db.base import Base
+from app.services import printing
 from app.services.documents import DocumentService
 from app.services.sessions import SessionStore
 from tests.fakes.snipeit_fake import SnipeItFake
@@ -686,3 +687,76 @@ async def test_form_endpoint_without_company_returns_404(
 
     assert response.status_code == 404
     assert response.json()["detail"] == "No form template for unknown company"
+
+
+async def test_print_form_sends_the_filled_docx_to_the_server_printer(
+    docs: DocsHarness, tmp_path: Path, monkeypatch
+) -> None:
+    _write_template(tmp_path / "B.tech.docx")
+    monkeypatch.setattr(config, "FORMS_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "PRINT_OUTPUT_DIR", str(tmp_path / "print"))
+    monkeypatch.setattr(config, "PRINT_PRINTER", r"\\10.42.60.22\MDT")
+    sent: list[tuple[Path, str]] = []
+
+    def fake_print(path, printer=None):
+        captured = Path(path)
+        assert captured.is_file()
+        with zipfile.ZipFile(captured) as archive:
+            assert "Engineer One" in archive.read("word/document.xml").decode()
+        sent.append((captured, printer or ""))
+        return printer or ""
+
+    monkeypatch.setattr(printing, "print_docx", fake_print)
+    handover_id = await _create(docs)
+
+    response = await docs.client.post(f"/api/handovers/{handover_id}/print")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["printer"] == r"\\10.42.60.22\MDT"
+    assert body["filename"] == "B.tech-SN-10.docx"
+    assert body["template"] == "B.tech"
+    assert body["hardware_missing"] is True
+    assert sent and sent[0][1] == r"\\10.42.60.22\MDT"
+    assert not sent[0][0].exists()
+
+    detail = (await docs.client.get(f"/api/handovers/{handover_id}")).json()
+    stage = _stage(detail, "report_printed")
+    assert stage["status"] == "passed"
+    assert stage["detail"]["printer"] == r"\\10.42.60.22\MDT"
+
+
+async def test_print_form_failure_records_the_stage_failure(
+    docs: DocsHarness, tmp_path: Path, monkeypatch
+) -> None:
+    _write_template(tmp_path / "B.tech.docx")
+    monkeypatch.setattr(config, "FORMS_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "PRINT_OUTPUT_DIR", str(tmp_path / "print"))
+    monkeypatch.setattr(config, "PRINT_PRINTER", r"\\10.42.60.22\MDT")
+
+    def fake_print(path, printer=None):
+        raise printing.PrintingError(
+            "Printer '\\\\10.42.60.22\\MDT' is not installed on the server."
+        )
+
+    monkeypatch.setattr(printing, "print_docx", fake_print)
+    handover_id = await _create(docs)
+
+    response = await docs.client.post(f"/api/handovers/{handover_id}/print")
+
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
+    detail = (await docs.client.get(f"/api/handovers/{handover_id}")).json()
+    assert _stage(detail, "report_printed")["status"] == "failed"
+
+
+async def test_print_form_missing_template_is_404(
+    docs: DocsHarness, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(config, "FORMS_DIR", str(tmp_path))
+    handover_id = await _create(docs)
+
+    response = await docs.client.post(f"/api/handovers/{handover_id}/print")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "No form template for B.tech"

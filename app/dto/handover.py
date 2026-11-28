@@ -390,6 +390,15 @@ class HandoverDetail(HandoverSummary):
         )
 
 
+class FormPrintOut(BaseModel):
+    """Result of ``POST /api/handovers/{id}/print``."""
+
+    printer: str
+    filename: str
+    template: str
+    hardware_missing: bool = False
+
+
 class HandoverList(BaseModel):
     items: list[HandoverSummary]
     total: int

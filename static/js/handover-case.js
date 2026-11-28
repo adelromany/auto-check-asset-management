@@ -499,33 +499,28 @@
       downloadWord();
     }
     if (target.closest("[data-print-form]")) {
+      var printButton = document.querySelector("[data-print-form]");
       var formError = document.querySelector("[data-form-error]");
-      fetch(base + "/form?format=pdf", { credentials: "same-origin" }).then(function (response) {
-        showHardwareState(response.headers.get("X-Form-Hardware"));
-        if (response.status === 503) {
-          return downloadWord().then(function () {
-            formError.textContent = "PDF printing is not available on the server (needs Microsoft Word or LibreOffice) \u2014 Word file downloaded instead.";
-            formError.classList.remove("hidden");
-            return null;
-          });
-        }
-        if (!response.ok) return response.json().then(function (body) { throw new Error(body.detail || "Print form failed."); });
-        return response.blob();
-      }).then(function (blob) {
-        if (!blob) return;
-        var url = URL.createObjectURL(blob);
-        var frame = document.createElement("iframe");
-        frame.hidden = true;
-        frame.src = url;
-        frame.addEventListener("load", function () {
-          frame.contentWindow.focus();
-          frame.contentWindow.print();
-          setTimeout(function () { URL.revokeObjectURL(url); frame.remove(); }, 60000);
-        });
-        document.body.appendChild(frame);
+      var formStatus = document.querySelector("[data-form-status]");
+      if (formError) { formError.textContent = ""; formError.classList.add("hidden"); }
+      if (formStatus) {
+        formStatus.textContent = "Printing...";
+        formStatus.classList.remove("hidden");
+      }
+      if (printButton) printButton.disabled = true;
+      portal.apiJson(base + "/print", { method: "POST" }).then(function (data) {
+        showHardwareState(data.hardware_missing ? "missing" : "present");
+        if (formStatus) formStatus.textContent = "Sent to " + data.printer + ".";
+        portal.toast("Form sent to the printer.", "success");
       }).catch(function (error) {
-        formError.textContent = error.message;
-        formError.classList.remove("hidden");
+        if (formStatus) formStatus.classList.add("hidden");
+        if (formError) {
+          formError.textContent = error.message;
+          formError.classList.remove("hidden");
+        }
+        portal.toast(error.message, "error");
+      }).then(function () {
+        if (printButton) printButton.disabled = false;
       });
     }
     if (target.closest("[data-checkout]")) performCheckout(false);

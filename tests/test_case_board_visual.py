@@ -272,7 +272,8 @@ def test_live_holder_checkin_clears_the_device_card(headless_chrome, case_board)
             page.reload(wait_until="networkidle")
         assert "With: Alice (B.tech)" in page.locator("[data-device-holder]").inner_text()
         page.locator("[data-device-checkin]").click()
-        page.wait_for_function("document.querySelector('[data-device-holder]').textContent === 'Not assigned'")
+        from playwright.sync_api import expect
+        expect(page.locator("[data-device-holder]")).to_have_text("Not assigned")
         assert not page.locator("[data-device-checkin]").is_visible()
         assert page.get_by_text("Other devices with this user", exact=True).count() == 1
     finally:
@@ -318,7 +319,8 @@ def test_repeatable_checkout_and_replace_holder(headless_chrome, case_board) -> 
         assert button.is_enabled()
         assert button.inner_text() == "Check out again"
         button.click()
-        page.wait_for_function("document.querySelector('[data-checkout]').disabled === false")
+        from playwright.sync_api import expect
+        expect(button).to_be_enabled()
         button.click()
         page.locator("[data-replace-holder]").wait_for(state="visible")
         assert page.locator("[data-checkout-result]").inner_text() == "Held by Bob"
@@ -352,13 +354,13 @@ def test_device_history_cards_and_print_action(headless_chrome, case_board) -> N
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.screenshot(path=str(REPO_ROOT / "docs/review/v2/device-history-dark.png"), full_page=True)
         page.goto(f"{base}/handovers/{handover_id}", wait_until="networkidle")
-        page.route(f"**/api/handovers/{handover_id}/form?format=pdf", lambda route: route.fulfill(status=503, json={"detail": "unavailable"}))
-        page.route(f"**/api/handovers/{handover_id}/form?format=docx", lambda route: route.fulfill(body=b"docx", headers={"Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}))
-        downloads = []
-        page.on("download", lambda download: downloads.append(download))
+        page.route(
+            f"**/api/handovers/{handover_id}/print",
+            lambda route: route.fulfill(status=503, json={"detail": "Printer is not installed."}),
+        )
         page.locator("[data-print-form]").click()
         page.locator("[data-form-error]").wait_for(state="visible")
-        assert page.locator("[data-form-error]").inner_text() == "PDF printing needs LibreOffice on the server \u2014 Word file downloaded instead."
+        assert "not installed" in page.locator("[data-form-error]").inner_text()
     finally:
         page.close()
 
@@ -623,7 +625,8 @@ def test_recipient_quick_fill_buttons_use_holder_and_device_user(
         assert "Code 20077" in page.locator("[data-recipient-results]").inner_text()
 
         page.locator("[data-use-device-user]").click()
-        page.wait_for_function("document.querySelector('[data-recipient-search]').value === 'sam.user'")
+        from playwright.sync_api import expect
+        expect(search).to_have_value("sam.user")
         assert search.input_value() == "sam.user"
         assert any("q=sam.user" in url for url in urls)
 
@@ -638,7 +641,7 @@ def test_recipient_quick_fill_buttons_use_holder_and_device_user(
         page.close()
 
 
-def test_successful_print_fetches_pdf_without_downloading(
+def test_successful_print_posts_to_the_server_printer(
     headless_chrome, case_board
 ) -> None:
     base, handover_id, _ = case_board
@@ -651,21 +654,23 @@ def test_successful_print_fetches_pdf_without_downloading(
     downloads = []
     page = headless_chrome.new_page(viewport={"width": 1440, "height": 900})
     try:
-        page.add_init_script("window.print = function () {};")
         _route_handover_state(page, handover_id, detail)
         page.route(
-            f"**/api/handovers/{handover_id}/form?format=pdf",
-            lambda route: route.fulfill(
-                body=b"%PDF-1.4\n%%EOF\n",
-                headers={"Content-Type": "application/pdf"},
-            ),
+            f"**/api/handovers/{handover_id}/print",
+            lambda route: route.fulfill(json={
+                "printer": r"\\10.42.60.22\MDT",
+                "filename": "B.tech-SN-CALM.docx",
+                "template": "B.tech",
+                "hardware_missing": False,
+            }),
         )
         page.on("download", lambda download: downloads.append(download))
         page.goto(f"{base}/handovers/{handover_id}", wait_until="networkidle")
-        with page.expect_request(f"**/api/handovers/{handover_id}/form?format=pdf") as request:
+        with page.expect_request(f"**/api/handovers/{handover_id}/print") as request:
             page.locator("[data-print-form]").click()
-        assert request.value.method == "GET"
-        page.locator("iframe").wait_for(state="attached")
+        assert request.value.method == "POST"
+        page.locator("[data-form-status]:has-text('Sent to')").wait_for()
+        assert r"\\10.42.60.22\MDT" in page.locator("[data-form-status]").inner_text()
         assert downloads == []
         assert page.locator("[data-form-error]").is_hidden()
     finally:
@@ -793,12 +798,13 @@ def test_devices_list_states_filters_and_mobile_cards(headless_chrome, case_boar
 
         # Place chip filters server side.
         page.locator('[data-place="user"]').click()
-        page.wait_for_function("document.querySelector('[data-place=\"user\"]').getAttribute('aria-pressed') === 'true'")
+        from playwright.sync_api import expect
+        expect(page.locator('[data-place="user"]')).to_have_attribute("aria-pressed", "true")
         assert "place=user" in requests[-1]
 
         # Sorting toggles the order.
         page.locator("[data-sort-last]").click()
-        page.wait_for_function("document.querySelector('[data-sort-head]').getAttribute('aria-sort') === 'ascending'")
+        expect(page.locator("[data-sort-head]")).to_have_attribute("aria-sort", "ascending")
         assert "order=asc" in requests[-1]
 
         # Typing is debounced into one request.

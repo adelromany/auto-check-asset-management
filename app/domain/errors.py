@@ -110,6 +110,10 @@ class FormTemplateNotFound(HandoverError):
     """No handover form template exists for the device company."""
 
 
+class FormPrintFailed(HandoverError):
+    """The server could not send the filled form to the printer (503)."""
+
+
 class DocumentTooLarge(HandoverError):
     """The uploaded document exceeds DOCUMENT_MAX_BYTES."""
 

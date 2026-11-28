@@ -106,8 +106,12 @@
     <div class="card-header"><h2 class="card-title" id="handover-title">Handover</h2></div>
     <div class="card-content stack">
       <div class="fact"><dt>Engineer</dt><dd data-engineer>{{ handover.engineer_name or handover.engineer_email }}</dd></div>
-      <button type="button" class="btn btn-outline" data-print-form>Print form</button>
-      <a class="btn btn-ghost" href="/api/handovers/{{ handover.id }}/form?format=docx" data-download-word>Download Word</a>
+      <div class="button-row">
+        <button type="button" class="btn btn-outline" data-print-form title="Print the filled form on the server printer">Print</button>
+        <a class="btn btn-ghost" href="/api/handovers/{{ handover.id }}/form?format=pdf" target="_blank" rel="noopener" title="Open the filled form in a new tab">Open</a>
+        <a class="btn btn-ghost" href="/api/handovers/{{ handover.id }}/form?format=docx" data-download-word title="Download the filled Word form">Download</a>
+      </div>
+      <p class="field-hint hidden" data-form-status aria-live="polite"></p>
       <span class="badge badge-warning hidden" data-form-hardware>No device report</span>
       <p class="field-error hidden" data-form-error></p>
       <div class="drop-zone" data-signed-paper>
@@ -128,4 +132,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/clipboard.js" defer></script><script src="/static/js/sync.js" defer></script><script src="/static/js/handover-case.js?v=round3-1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/clipboard.js" defer></script><script src="/static/js/sync.js" defer></script><script src="/static/js/handover-case.js?v=print-1" defer></script>{% endblock %}
