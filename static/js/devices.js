@@ -39,7 +39,7 @@
 
   /* ---------------------------------------------------------------- list */
   var PLACES = [
-    ["", "All"], ["lab", "In lab"], ["user", "With user"], ["maintenance", "In maintenance"], ["unknown", "Unknown"],
+    ["", "All"], ["lab", "In lab"], ["user", "With user"], ["maintenance", "Maintenance"], ["unknown", "Unknown"],
   ];
   var PLACE_BADGE = { lab: "badge-success", user: "badge-outline", maintenance: "badge-warning", unknown: "badge-secondary" };
   var state = { place: "", order: "desc", counts: null, companiesLoaded: false, sequence: 0 };

@@ -1,7 +1,7 @@
 """Pure maintenance rules: state, due date, turnaround, and overdue policy (ARC-01).
 
 No I/O, no framework imports, no clock.
-States: Needs maintenance, In maintenance, Returned from maintenance.
+States: Needs maintenance, At vendor, Returned (glossary D-term-01).
 Transit operations: received, sent_out, returned.
 """
 
@@ -29,8 +29,8 @@ class MaintenanceState(StrEnum):
 
 _LABELS: dict[MaintenanceState, str] = {
     MaintenanceState.WITH_IT: "Needs maintenance",
-    MaintenanceState.AT_VENDOR: "In maintenance",
-    MaintenanceState.RETURNED: "Returned from maintenance",
+    MaintenanceState.AT_VENDOR: "At vendor",
+    MaintenanceState.RETURNED: "Returned",
 }
 
 

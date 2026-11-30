@@ -23,7 +23,7 @@
     <span>Vendors</span>
   </a>
   <a href="/devices" data-nav {% if active_nav == 'devices' %}data-nav-active="true"{% endif %} class="bottomnav-item">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4"/></svg><span>Devices</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4"/></svg><span>History</span>
   </a>
   <a href="{% if active_nav in ('maintenance', 'maintenance_devices') %}/maintenance?new=1{% else %}/handovers?new=1{% endif %}"
      class="bottomnav-plus" aria-label="New case">

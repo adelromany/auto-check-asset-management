@@ -1,82 +1,156 @@
 "use strict";
 (function () {
   var portal = window.portal;
+  var charts = window.charts;
   var grid = portal.$("[data-vendor-grid]");
-  var overview = portal.$("[data-vendor-overview]");
   var analytics = portal.$("[data-vendor-analytics]");
   var showInactive = portal.$("[data-show-inactive]");
+  var monthsSelect = portal.$("[data-vendor-months]");
   var vendors = [];
+  var data = null;
+  var initial = new URLSearchParams(window.location.search).get("vendor");
+  var selected = initial ? Number(initial) : null;
 
   function text(value) {
-    return value === null || value === undefined || value === "" ? "-" : String(value);
+    return value === null || value === undefined || value === "" ? "—" : String(value);
   }
 
-  function metric(label, value, note, tone) {
-    var card = portal.el("article", "vendor-metric" + (tone ? " vendor-metric-" + tone : ""));
-    card.appendChild(portal.el("span", "vendor-metric-label", label));
-    card.appendChild(portal.el("strong", "vendor-metric-value mono", value));
-    if (note) card.appendChild(portal.el("span", "vendor-metric-note", note));
-    return card;
+  function days(value) {
+    return value === null || value === undefined ? "—" : (Math.round(value * 10) / 10) + " d";
   }
 
-  function renderOverview() {
-    overview.textContent = "";
-    var active = vendors.filter(function (item) { return item.is_active; });
-    var inService = active.reduce(function (sum, item) { return sum + item.at_vendor_now; }, 0);
-    var overdue = active.reduce(function (sum, item) { return sum + item.overdue_now; }, 0);
-    var returned = active.reduce(function (sum, item) { return sum + item.returned_total; }, 0);
-    var weightedDays = active.reduce(function (sum, item) {
-      return sum + (item.avg_days || 0) * item.returned_total;
-    }, 0);
-    overview.appendChild(metric("Active vendors", String(active.length), "Available for new sends"));
-    overview.appendChild(metric("At vendors now", String(inService), "Open repair cases", inService ? "accent" : "muted"));
-    overview.appendChild(metric("Overdue", String(overdue), "Past expected return", overdue ? "warning" : "muted"));
-    overview.appendChild(metric("Returned cases", String(returned), "Completed vendor visits"));
-    overview.appendChild(metric("Avg turnaround", returned ? (weightedDays / returned).toFixed(1) + " d" : "-", "Returned cases only"));
+  // Vendor colours follow the vendor id, never its rank or the filter.
+  function vendorColor(id, name) {
+    var ordered = vendors.map(function (v) { return v.id; }).sort(function (a, b) { return a - b; });
+    var index = ordered.indexOf(id);
+    return index < 0 ? "var(--series-other)" : charts.color(index, name);
   }
 
-  function renderAnalytics() {
-    analytics.textContent = "";
-    var ranked = vendors.slice().sort(function (a, b) {
-      return b.total_sent - a.total_sent || a.name.localeCompare(b.name);
+  function monthLabel(key) {
+    var parts = key.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, 1).toLocaleDateString(undefined, { month: "short" });
+  }
+  function monthTitle(key) {
+    var parts = key.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  }
+
+  function renderChips() {
+    var host = portal.$("[data-vendor-chips]");
+    host.textContent = "";
+    var list = [{ id: null, name: "All vendors" }].concat(vendors.filter(function (v) { return v.is_active || v.total_sent; }));
+    list.forEach(function (vendor) {
+      var chip = portal.el("button", "chip" + (selected === vendor.id ? " chip-active" : ""), vendor.name);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", selected === vendor.id ? "true" : "false");
+      chip.addEventListener("click", function () { select(vendor.id); });
+      host.appendChild(chip);
     });
-    if (!ranked.length) {
-      analytics.appendChild(portal.el("p", "vendor-no-activity", "No vendors to analyze yet."));
+  }
+
+  function select(id) {
+    selected = id;
+    var url = new URL(window.location.href);
+    if (id === null) url.searchParams.delete("vendor"); else url.searchParams.set("vendor", id);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    renderChips();
+    loadAnalytics();
+  }
+
+  function setKpi(name, value, note) {
+    var node = portal.$('[data-vkpi="' + name + '"]');
+    if (node) node.textContent = value;
+    if (note !== undefined) {
+      var hint = portal.$('[data-vkpi-note="' + name + '"]');
+      if (hint) hint.textContent = note;
+    }
+  }
+
+  function renderKpis() {
+    var t = data.totals;
+    setKpi("sent", charts.fmt(t.sent));
+    setKpi("returned", charts.fmt(t.returned), t.sent ? charts.pct(t.returned, t.sent) + " of sent" : "Back from the vendor");
+    setKpi("at_vendor_now", charts.fmt(t.at_vendor_now));
+    setKpi("overdue_now", charts.fmt(t.overdue_now));
+    setKpi("median_days", days(t.median_days), t.median_days == null ? "No returns yet" :
+      "Average " + days(t.avg_days) + " · 9 in 10 within " + days(t.p90_days));
+  }
+
+  function renderCharts() {
+    var scopeName = selected === null ? "All vendors, stacked by vendor" :
+      ((vendors.find(function (v) { return v.id === selected; }) || {}).name || "Vendor");
+    portal.$("[data-vendor-scope-note]").textContent = scopeName;
+    var series = data.monthly.map(function (item) {
+      return { name: item.vendor, values: item.counts, color: selected === null ? vendorColor(item.vendor_id, item.vendor) : "var(--chart-single)" };
+    });
+    charts.columns(portal.$('[data-chart="vendor-monthly"]'), {
+      labels: data.months, series: series, stacked: true,
+      ariaLabel: "Devices sent per month", height: 330, tickLabel: monthLabel, title: monthTitle,
+      emptyText: "Nothing sent in this period",
+    });
+    charts.ring(portal.$('[data-chart="vendor-models"]'), data.models, {
+      centerLabel: "Devices", ariaLabel: "Models sent", emptyText: "Nothing sent yet",
+    });
+    charts.bars(portal.$('[data-chart="vendor-faults"]'), data.faults, { showShare: true, emptyText: "Nothing sent yet" });
+    charts.columns(portal.$('[data-chart="vendor-turnaround"]'), {
+      labels: data.turnaround.map(function (b) { return b.label; }),
+      series: [{ name: "Returned devices", values: data.turnaround.map(function (b) { return b.count; }), color: "var(--chart-single)" }],
+      ariaLabel: "Returned devices by days at the vendor", height: 200,
+      emptyText: "No devices returned yet",
+    });
+  }
+
+  function renderComparison() {
+    analytics.textContent = "";
+    var rows = data.per_vendor;
+    if (!rows.length) {
+      analytics.appendChild(portal.el("p", "vendor-no-activity", "No devices have been sent to a vendor yet."));
       return;
     }
-    var maxSent = Math.max(1, ...ranked.map(function (item) { return item.total_sent; }));
+    var maxSent = Math.max.apply(null, rows.map(function (item) { return item.sent; }).concat([1]));
     var wrap = portal.el("div", "vendor-analysis-table-wrap");
     var table = portal.el("table", "table vendor-analysis-table");
     var head = portal.el("thead");
     var header = portal.el("tr");
-    ["Vendor", "At vendor", "Returned", "Avg days", "Overdue", "Send volume"].forEach(function (label) {
+    ["Vendor", "Sent", "Returned", "At vendor", "Overdue", "Median", "9 in 10 within", "Top fault", "Top model"].forEach(function (label) {
       header.appendChild(portal.el("th", "table-head", label));
     });
     head.appendChild(header);
     table.appendChild(head);
     var body = portal.el("tbody");
-    ranked.forEach(function (item) {
+    rows.forEach(function (item) {
       var row = portal.el("tr", "table-row");
+      if (item.id !== null && item.id === selected) row.setAttribute("data-selected", "true");
       var nameCell = portal.el("td", "table-cell");
-      var vendorLink = portal.el("a", "row-link vendor-analysis-link", item.name);
-      vendorLink.href = "#vendor-" + item.id;
-      nameCell.appendChild(vendorLink);
-      if (!item.is_active) nameCell.appendChild(portal.el("span", "badge ml-2", "Inactive"));
+      var swatch = portal.el("span", "chart-swatch");
+      swatch.style.background = vendorColor(item.id, item.name);
+      nameCell.appendChild(swatch);
+      if (item.id !== null) {
+        var pick = portal.el("button", "row-link vendor-analysis-link", item.name);
+        pick.type = "button";
+        pick.addEventListener("click", function () { select(item.id === selected ? null : item.id); });
+        nameCell.appendChild(pick);
+      } else {
+        nameCell.appendChild(portal.el("span", "", item.name));
+      }
       row.appendChild(nameCell);
-      row.appendChild(portal.el("td", "table-cell mono", String(item.at_vendor_now)));
-      row.appendChild(portal.el("td", "table-cell mono", String(item.returned_total)));
-      row.appendChild(portal.el("td", "table-cell mono", item.avg_days == null ? "-" : Number(item.avg_days).toFixed(1)));
-      row.appendChild(portal.el("td", "table-cell mono" + (item.overdue_now ? " text-destructive font-semibold" : ""), String(item.overdue_now)));
-      var volume = portal.el("td", "table-cell");
+      var sentCell = portal.el("td", "table-cell");
       var line = portal.el("div", "vendor-volume-line");
       var track = portal.el("span", "vendor-volume-track");
       var fill = portal.el("span", "vendor-volume-fill");
-      fill.style.width = Math.round(item.total_sent * 100 / maxSent) + "%";
+      fill.style.width = Math.round(item.sent * 100 / maxSent) + "%";
       track.appendChild(fill);
       line.appendChild(track);
-      line.appendChild(portal.el("strong", "mono", String(item.total_sent)));
-      volume.appendChild(line);
-      row.appendChild(volume);
+      line.appendChild(portal.el("strong", "mono", String(item.sent)));
+      sentCell.appendChild(line);
+      row.appendChild(sentCell);
+      row.appendChild(portal.el("td", "table-cell mono", String(item.returned)));
+      row.appendChild(portal.el("td", "table-cell mono", String(item.at_vendor_now)));
+      row.appendChild(portal.el("td", "table-cell mono" + (item.overdue_now ? " text-destructive font-semibold" : ""), String(item.overdue_now)));
+      row.appendChild(portal.el("td", "table-cell mono", days(item.median_days)));
+      row.appendChild(portal.el("td", "table-cell mono", days(item.p90_days)));
+      row.appendChild(portal.el("td", "table-cell", text(item.top_fault)));
+      row.appendChild(portal.el("td", "table-cell", text(item.top_model)));
       body.appendChild(row);
     });
     table.appendChild(body);
@@ -84,20 +158,35 @@
     analytics.appendChild(wrap);
   }
 
+  function loadAnalytics() {
+    var query = "?months=" + encodeURIComponent(monthsSelect.value) + (selected === null ? "" : "&vendor_id=" + selected);
+    document.body.setAttribute("aria-busy", "true");
+    return portal.request("/api/maintenance/vendors/analytics" + query).then(function (result) {
+      data = result;
+      renderKpis();
+      renderCharts();
+      renderComparison();
+    }).catch(function (error) { portal.toast(error.message, "error"); })
+      .then(function () { document.body.removeAttribute("aria-busy"); });
+  }
+
   function load() {
     var path = "/api/maintenance/vendors" + (showInactive.checked ? "?include_inactive=true" : "");
-    return portal.request(path).then(function (items) {
-      vendors = items || [];
-      renderOverview();
-      renderAnalytics();
+    return portal.request("/api/maintenance/vendors?include_inactive=true").then(function (all) {
+      vendors = all || [];
+      if (selected !== null && !vendors.some(function (v) { return v.id === selected; })) selected = null;
+      renderChips();
+      loadAnalytics();
+      return portal.request(path);
+    }).then(function (items) {
       grid.textContent = "";
-      if (!vendors.length) {
+      if (!items || !items.length) {
         var state = portal.el("div", "vendor-empty");
         state.appendChild(portal.el("p", "muted", "No vendor contacts yet."));
         grid.appendChild(state);
         return;
       }
-      vendors.forEach(renderVendor);
+      items.forEach(renderVendor);
     }).catch(function (error) { portal.toast(error.message, "error"); });
   }
 
@@ -183,5 +272,6 @@
 
   portal.$("[data-add-vendor]").addEventListener("click", function () { openForm(null); });
   showInactive.addEventListener("change", load);
+  monthsSelect.addEventListener("change", loadAnalytics);
   load();
 }());

@@ -57,9 +57,9 @@ def build_cards(cases, *, today: date | None = None) -> list[dict]:
             continue
         common = [_fact("COMPANY", case.device_company)]
         if info.received_date:
-            cards.append({"date": info.received_date, "tag": "Maintenance", "headline": f"Received for maintenance - {_reason(case)}", "facts": [_fact("STATUS", "With IT", "chip-info"), *common, _fact("FROM", case.recipient_snipeit_name)], "case_url": url})
+            cards.append({"date": info.received_date, "tag": "Maintenance", "headline": f"Received for maintenance - {_reason(case)}", "facts": [_fact("STATUS", "Needs maintenance", "chip-info"), *common, _fact("FROM", case.recipient_snipeit_name)], "case_url": url})
         if info.sent_date:
-            cards.append({"date": info.sent_date, "tag": "Maintenance", "headline": f"Dispatched to {_vendor(case)} - {_reason(case)}", "facts": [_fact("STATUS", "In maintenance", "chip-warn"), _fact("VENDOR", _vendor(case)), *common, _fact("DAYS", _days(info, info.sent_date))], "case_url": url})
+            cards.append({"date": info.sent_date, "tag": "Maintenance", "headline": f"Dispatched to {_vendor(case)} - {_reason(case)}", "facts": [_fact("STATUS", "At vendor", "chip-warn"), _fact("VENDOR", _vendor(case)), *common, _fact("DAYS", _days(info, info.sent_date))], "case_url": url})
         if info.returned_date:
             cards.append({"date": info.returned_date, "tag": "Maintenance", "headline": f"Returned from {_vendor(case)} - {_reason(case)}", "facts": [_fact("STATUS", "Maintenance completed", "chip-ok"), _fact("VENDOR", _vendor(case)), *common, _fact("DAYS", _days(info, info.returned_date))], "case_url": url})
     priority = {"Returned": 3, "Dispatched": 2, "Received": 1}
@@ -77,7 +77,12 @@ def device_place(case) -> tuple[str, str]:
     case was cancelled and no holder is known, so nothing says where it is).
     """
     if case.kind == "maintenance":
-        label = f"At vendor {_vendor(case)}" if case.maintenance_state == "at_vendor" else "With IT"
+        if case.maintenance_state == "at_vendor":
+            label = f"At vendor {_vendor(case)}"
+        elif case.maintenance_state == "returned":
+            label = "With IT"
+        else:
+            label = "Needs maintenance"
         return label, "maintenance"
     if case.device_holder_name:
         return f"With {case.device_holder_name}", "user"
@@ -104,6 +109,8 @@ class DeviceHistoryService:
         if latest:
             if latest.kind == "maintenance" and latest.maintenance_state == "at_vendor":
                 now = f"At vendor {_vendor(latest)}"
+            elif latest.kind == "maintenance" and latest.maintenance_state != "returned":
+                now = "Needs maintenance"
             elif latest.kind == "maintenance":
                 now = "With IT"
             elif latest.device_holder_name:

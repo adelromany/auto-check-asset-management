@@ -9,14 +9,15 @@ async def test_maintenance_dashboard_and_devices_pages_render(api: ApiHarness) -
     dashboard = await api.client.get("/maintenance")
     assert dashboard.status_code == 200, dashboard.text
     assert "Needs maintenance" in dashboard.text
-    assert "In maintenance" in dashboard.text
+    assert "At vendor" in dashboard.text
     assert "Devices in maintenance" in dashboard.text
 
     devices = await api.client.get("/maintenance/devices")
     assert devices.status_code == 200, devices.text
     assert "Add device" in devices.text
-    assert "With IT" in devices.text
+    assert "Needs maintenance" in devices.text
     assert "At vendor" in devices.text
+    assert "History" in devices.text
 
 
 async def test_compact_maintenance_case_page_renders(api: ApiHarness) -> None:

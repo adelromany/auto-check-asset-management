@@ -19,10 +19,12 @@ from app.dto.maintenance import (
     MaintenanceBatchSend,
     MaintenanceCaseCreate,
     MaintenanceDeviceLookup,
+    MaintenanceHistoryDay,
     MaintenanceReason,
     MaintenanceVendor,
     MaintenanceVendorCreate,
     MaintenanceVendorUpdate,
+    VendorAnalytics,
 )
 from app.repositories.maintenance import MaintenanceRepository
 from app.routers.http_errors import handover_detail, handover_http_error
@@ -58,6 +60,28 @@ async def list_cases(
     return await MaintenanceService(session).list_cases(
         state=state, company=company, model=model, vendor_id=vendor_id, q=q
     )
+
+
+@router.get("/history", response_model=list[MaintenanceHistoryDay])
+async def history(
+    days: int = Query(default=90, ge=0, le=3660),
+    vendor_id: int | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=100),
+    user: dict = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[MaintenanceHistoryDay]:
+    """Devices sent to and returned from vendors, grouped by day (``days=0`` = all)."""
+    return await MaintenanceService(session).history(days=days, vendor_id=vendor_id, q=q)
+
+
+@router.get("/vendors/analytics", response_model=VendorAnalytics)
+async def vendor_analytics(
+    vendor_id: int | None = Query(default=None),
+    months: int = Query(default=12, ge=1, le=36),
+    user: dict = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> VendorAnalytics:
+    return await MaintenanceService(session).vendor_analytics(vendor_id=vendor_id, months=months)
 
 
 @router.post("/cases", response_model=HandoverDetail, status_code=201)
@@ -146,6 +170,7 @@ async def batch_receive(
         return await MaintenanceService(session).batch_receive(
             payload.case_ids,
             returned_date=payload.returned_date,
+            vendor_work=payload.vendor_work,
             engineer_email=user["email"],
             client=client,
         )

@@ -98,7 +98,7 @@ def test_days_in_maintenance_for_open_and_closed_cases() -> None:
 
 def test_maintenance_labels() -> None:
     assert maintenance_label(MaintenanceState.NEEDS_MAINTENANCE) == "Needs maintenance"
-    assert maintenance_label(MaintenanceState.IN_MAINTENANCE) == "In maintenance"
+    assert maintenance_label(MaintenanceState.IN_MAINTENANCE) == "At vendor"
     assert (
         maintenance_label(MaintenanceState.RETURNED) == "Returned from maintenance"
         or maintenance_label(MaintenanceState.RETURNED) == "Returned"

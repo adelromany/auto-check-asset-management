@@ -89,6 +89,7 @@ _FIELD_NAMES: tuple[str, ...] = (
     "returned_date",
     "outcome",
     "outcome_note",
+    "vendor_work",
     "cost",
     "warranty",
 )
@@ -413,6 +414,47 @@ class MaintenanceRepository:
         )
         return [self._case_row(handover, info) for handover, info in result.all()]
 
+    async def history_rows(
+        self,
+        *,
+        since: date | None = None,
+        vendor_id: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Maintenance rows with a sent or returned day on/after ``since``.
+
+        Cancelled cases are left out: their sends never really happened.
+        """
+        statement = (
+            select(Handover, MaintenanceInfo)
+            .join(MaintenanceInfo, MaintenanceInfo.handover_id == Handover.id)
+            .options(selectinload(Handover.stages))
+            .where(
+                Handover.kind == "maintenance",
+                Handover.status != "cancelled",
+                or_(
+                    MaintenanceInfo.sent_date.is_not(None),
+                    MaintenanceInfo.returned_date.is_not(None),
+                ),
+            )
+        )
+        if since is not None:
+            statement = statement.where(
+                or_(
+                    MaintenanceInfo.sent_date >= since,
+                    MaintenanceInfo.returned_date >= since,
+                )
+            )
+        if vendor_id is not None:
+            statement = statement.where(MaintenanceInfo.destination_id == vendor_id)
+        result = await self._session.execute(statement)
+        rows = []
+        for handover, info in result.all():
+            row = self._case_row(handover, info)
+            row["diagnosis_category"] = info.diagnosis_category
+            row["vendor_work"] = info.vendor_work
+            rows.append(row)
+        return rows
+
     async def all_case_rows(self) -> list[dict[str, Any]]:
         return await self.list_case_rows()
 
@@ -450,5 +492,6 @@ class MaintenanceRepository:
                 if info is not None
                 else None
             ),
+            "fault": info.diagnosis_category if info is not None else None,
         }
 

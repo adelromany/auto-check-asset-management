@@ -46,10 +46,6 @@
     <div class="card-header"><h2 class="card-title" id="per-day-title">Handovers per day</h2></div>
     <div class="card-content">
       <div data-chart="per-day"></div>
-      <div class="chart-legend">
-        <span class="chart-legend-item"><span class="chart-swatch chart-series-started"></span>Started</span>
-        <span class="chart-legend-item"><span class="chart-swatch chart-series-completed"></span>Completed</span>
-      </div>
     </div>
   </section>
   <section class="card" aria-labelledby="time-title">
@@ -77,7 +73,7 @@
   <section class="card" aria-labelledby="ready-title">
     <div class="card-header"><h2 class="card-title" id="ready-title">Ready labs</h2></div>
     <div class="card-content">
-      <div class="bar-list" data-ready-bars></div>
+      <div data-ready-bars></div>
       <div class="model-list" data-ready-models></div>
     </div>
   </section>
@@ -128,6 +124,7 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/dashboard_charts.js" defer></script>
+<script src="/static/js/charts.js?v=1" defer></script>
+<script src="/static/js/dashboard_charts.js?v=2" defer></script>
 <script src="/static/js/dashboard.js" defer></script>
 {% endblock %}

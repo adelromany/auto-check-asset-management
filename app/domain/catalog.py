@@ -92,12 +92,12 @@ OPERATION_TITLES: dict[Operation, str] = {
     Operation.DOCUMENT_SCANNED: "Scan",
     Operation.DOCUMENT_PUSHED: "Push",
     Operation.RECEIVED: "Received",
-    Operation.DIAGNOSIS: "Reason",
-    Operation.SNIPEIT_STATUS: "Status Maintenance",
-    Operation.TAKEN_BACK: "Taken back",
-    Operation.SENT_OUT: "Sent",
+    Operation.DIAGNOSIS: "Fault",
+    Operation.SNIPEIT_STATUS: "Status: Maintenance",
+    Operation.TAKEN_BACK: "Checked in",
+    Operation.SENT_OUT: "Sent to vendor",
     Operation.RETURNED: "Returned",
-    Operation.READY_STATUS: "Status Ready",
+    Operation.READY_STATUS: "Status: Ready to deploy",
 }
 
 # Visual grouping only. The order is a reading order, not a lock.

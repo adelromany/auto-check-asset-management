@@ -80,7 +80,7 @@ def test_device_place_kinds() -> None:
 
     assert device_place(in_progress) == ("With IT", "lab")
     assert device_place(held) == ("With Alice", "user")
-    assert device_place(repair) == ("With IT", "maintenance")
+    assert device_place(repair) == ("Needs maintenance", "maintenance")
     assert device_place(at_vendor) == ("At vendor FixTech", "maintenance")
     assert device_place(cancelled) == ("Unknown", "unknown")
     assert device_place(ready) == ("Ready lab", "lab")

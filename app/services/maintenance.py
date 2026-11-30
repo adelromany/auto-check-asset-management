@@ -7,7 +7,7 @@ only parse requests and translate errors.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +26,7 @@ from app.domain.errors import (
     MaintenanceReasonInvalid,
     SnipeItUnreachable,
 )
+from app.domain.maintenance_analytics import build_history, vendor_analytics
 from app.domain.maintenance_rules import (
     MaintenanceState,
     days_in_maintenance,
@@ -317,6 +318,35 @@ class MaintenanceService:
             ))
         return results
 
+    async def history(
+        self,
+        *,
+        days: int = 90,
+        vendor_id: int | None = None,
+        q: str | None = None,
+    ) -> list[dict]:
+        """Sends and returns grouped by day, newest first (``days=0`` is all)."""
+        since = date.today() - timedelta(days=days - 1) if days > 0 else None
+        rows = await self._repository.history_rows(since=since, vendor_id=vendor_id)
+        return build_history(rows, since=since, query=q)
+
+    async def vendor_analytics(
+        self, *, vendor_id: int | None = None, months: int = 12
+    ) -> dict:
+        rows = await self._repository.history_rows()
+        vendors = await self._repository.list_vendors(include_inactive=True)
+        stats = await self._repository.vendor_stats()
+        return vendor_analytics(
+            rows,
+            vendors=[{"id": item.id, "name": item.name} for item in vendors],
+            today=date.today(),
+            vendor_id=vendor_id,
+            months=months,
+            overdue_by_vendor={
+                key: int(value.get("overdue_now") or 0) for key, value in stats.items()
+            },
+        )
+
     async def batch_send(
         self,
         case_ids: list[uuid.UUID],
@@ -376,54 +406,76 @@ class MaintenanceService:
         returned_date: date,
         engineer_email: str,
         client: SnipeItClient,
+        vendor_work: dict[uuid.UUID, str] | None = None,
     ) -> list[MaintenanceBatchResult]:
         if returned_date > date.today():
             raise MaintenanceReasonInvalid("Returned date cannot be in the future.")
         results: list[MaintenanceBatchResult] = []
         for case_id in case_ids:
+            work = (vendor_work or {}).get(case_id)
+            # The return itself is all-or-nothing per device: a failure must
+            # not leave a returned date (or vendor work) without the operation.
             try:
-                handover = await self._core.get(case_id, with_details=True)
-                current_state = (
-                    derive_maintenance_state(
-                        {s.stage: s.status for s in handover.stages}
-                    ).value
-                    if handover.stages
-                    else (handover.maintenance_state or MaintenanceState.WITH_IT.value)
+                async with self._session.begin_nested():
+                    await self._record_return(case_id, returned_date, work, engineer_email)
+            except HandoverError as exc:
+                results.append(
+                    MaintenanceBatchResult(case_id=case_id, ok=False, returned=False, error=str(exc))
                 )
-                if current_state != MaintenanceState.AT_VENDOR.value:
-                    raise CaseStateConflict("The device is not at the vendor.")
-                sent_date = (
-                    handover.maintenance.sent_date
-                    if handover.maintenance is not None
-                    else None
-                )
-                if sent_date is not None and returned_date < sent_date:
-                    raise MaintenanceReasonInvalid(
-                        "Returned date cannot be before the sent date."
-                    )
-                if handover.maintenance is not None:
-                    handover.maintenance.returned_date = returned_date
-                    await self._session.flush()
-                await self._core.record_operation(
-                    case_id,
-                    Operation.RETURNED,
-                    status=StageStatus.PASSED,
-                    reason=None,
-                    detail={},
-                    actor=engineer_email,
-                    input_checks=False,
-                )
+                continue
+            try:
                 await self._set_ready_status(
                     case_id,
                     engineer_email=engineer_email,
                     client=client,
                 )
-                results.append(MaintenanceBatchResult(case_id=case_id, ok=True))
+                results.append(MaintenanceBatchResult(case_id=case_id, ok=True, returned=True))
             except HandoverError as exc:
                 results.append(
-                    MaintenanceBatchResult(case_id=case_id, ok=False, error=str(exc))
+                    MaintenanceBatchResult(case_id=case_id, ok=False, returned=True, error=str(exc))
                 )
         return results
+
+    async def _record_return(
+        self,
+        case_id: uuid.UUID,
+        returned_date: date,
+        work: str | None,
+        engineer_email: str,
+    ) -> None:
+        handover = await self._core.get(case_id, with_details=True)
+        current_state = (
+            derive_maintenance_state(
+                {s.stage: s.status for s in handover.stages}
+            ).value
+            if handover.stages
+            else (handover.maintenance_state or MaintenanceState.WITH_IT.value)
+        )
+        if current_state != MaintenanceState.AT_VENDOR.value:
+            raise CaseStateConflict("The device is not at the vendor.")
+        sent_date = (
+            handover.maintenance.sent_date
+            if handover.maintenance is not None
+            else None
+        )
+        if sent_date is not None and returned_date < sent_date:
+            raise MaintenanceReasonInvalid(
+                "Returned date cannot be before the sent date."
+            )
+        if handover.maintenance is not None:
+            handover.maintenance.returned_date = returned_date
+            if work:
+                handover.maintenance.vendor_work = work
+            await self._session.flush()
+        await self._core.record_operation(
+            case_id,
+            Operation.RETURNED,
+            status=StageStatus.PASSED,
+            reason=None,
+            detail={"vendor_work": work} if work else {},
+            actor=engineer_email,
+            input_checks=False,
+        )
 
     async def ready_status(
         self,

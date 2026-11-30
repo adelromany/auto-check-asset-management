@@ -10,19 +10,23 @@
       <p class="muted">{{ row.model or 'Unknown model' }} · {{ row.company or 'Unknown company' }}</p>
     </div>
     <div class="case-chips">
-      <span class="badge {% if row.maintenance_state == 'at_vendor' %}badge-accent{% elif row.maintenance_state == 'returned' %}badge-success{% else %}badge-warning{% endif %}" data-case-state>{{ {'with_it':'Needs maintenance','at_vendor':'In maintenance','returned':'Returned','needs_maintenance':'Needs maintenance','in_maintenance':'In maintenance'}.get(row.maintenance_state or 'with_it', 'Needs maintenance') }}</span>
+      <span class="badge {% if row.maintenance_state == 'at_vendor' %}badge-accent{% elif row.maintenance_state == 'returned' %}badge-success{% else %}badge-warning{% endif %}" data-case-state>{{ {'with_it':'Needs maintenance','at_vendor':'At vendor','returned':'Returned','needs_maintenance':'Needs maintenance','in_maintenance':'At vendor'}.get(row.maintenance_state or 'with_it', 'Needs maintenance') }}</span>
       <a href="/maintenance/{{ handover.id }}/history" class="link-quiet">History ({{ event_total }})</a>
       <span data-case-menu></span>
     </div>
   </div>
   <div class="card-content maint-case-content">
     <dl class="facts maint-case-facts">
-      <div class="fact"><dt>Reason</dt><dd data-case-reason>{{ (maintenance.reason_text or maintenance.diagnosis_category) if maintenance else '—' }}</dd></div>
+      <div class="fact"><dt>Fault</dt><dd data-case-reason>{{ (maintenance.reason_text or maintenance.diagnosis_category) if maintenance else '—' }}</dd></div>
       <div class="fact"><dt>Vendor</dt><dd>{{ row.vendor or 'Not assigned' }}</dd></div>
       <div class="fact"><dt>Received</dt><dd class="mono">{{ maintenance.received_date if maintenance else '—' }}</dd></div>
       <div class="fact"><dt>Sent</dt><dd class="mono">{{ maintenance.sent_date if maintenance else '—' }}</dd></div>
       <div class="fact"><dt>Returned</dt><dd class="mono">{{ maintenance.returned_date if maintenance else '—' }}</dd></div>
       <div class="fact"><dt>Days</dt><dd>{{ row.age_days }}d</dd></div>
+      {% if row.maintenance_state == 'returned' %}
+      <div class="fact maint-fact-wide"><dt>Vendor work</dt><dd><span data-vendor-work>{{ maintenance.vendor_work if maintenance and maintenance.vendor_work else 'Not recorded' }}</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-edit-vendor-work>{{ 'Edit' if maintenance and maintenance.vendor_work else 'Add' }}</button></dd></div>
+      {% endif %}
     </dl>
 
     <ol class="maint-parts" aria-label="Maintenance steps">
@@ -60,4 +64,4 @@
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/maintenance_case.js?v=scan-1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/maintenance_case.js?v=vendor-work-1" defer></script>{% endblock %}

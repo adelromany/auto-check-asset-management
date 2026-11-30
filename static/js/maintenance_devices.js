@@ -4,7 +4,7 @@
   var portal = window.portal;
   if (!portal) return;
 
-  var state = { items: [], tab: "with_it", selected: { with_it: {}, at_vendor: {} }, reasons: [], vendors: [], lookup: null };
+  var state = { items: [], tab: "with_it", selected: { with_it: {}, at_vendor: {}, history: {} }, history: null, historyRange: null, reasons: [], vendors: [], lookup: null };
   var addForm = portal.$("[data-maint-add-form]");
   var filterForm = portal.$("[data-device-filters]");
 
@@ -66,7 +66,7 @@
       state.reasons = items || [];
       var select = addForm.elements.reason_id;
       select.textContent = "";
-      var blank = node("option", "", "Select reason");
+      var blank = node("option", "", "Select fault");
       blank.value = "";
       select.appendChild(blank);
       state.reasons.forEach(function (item) {
@@ -127,7 +127,7 @@
     var reasonId = addForm.elements.reason_id.value;
     var details = addForm.elements.reason_text.value.trim();
     if (!serial) return;
-    if (!reasonId) { portal.toast("Select a reason.", "error"); return; }
+    if (!reasonId) { portal.toast("Select a fault.", "error"); return; }
     if (reasonIsOther() && !details) { portal.toast("Details are required for Other.", "error"); addForm.elements.reason_text.focus(); return; }
     var payload = { serial: serial, reason_id: Number(reasonId) };
     if (details) payload.reason_text = details;
@@ -184,7 +184,7 @@
     var company = node("td", "table-cell"); company.appendChild(node("span", "badge badge-accent", item.company || "Unknown")); row.appendChild(company);
     row.appendChild(node("td", "table-cell", item.reason || "—"));
     row.appendChild(node("td", "table-cell", String(item.days || 0) + "d"));
-    row.appendChild(node("td", "table-cell", item.planned_vendor || item.vendor || "Not assigned"));
+    row.appendChild(node("td", "table-cell", item.planned_vendor || item.vendor || "No vendor yet"));
     var actions = node("td", "table-cell maint-row-actions");
     var statusSlot = node("span", "");
     statusSlot.setAttribute("data-row-slot", "set-status");
@@ -263,6 +263,14 @@
         var value = name === "vendor" ? (item.vendor || "Not assigned") : item[name];
         if (value) values[value] = true;
       });
+      (state.history || []).forEach(function (day) {
+        day.groups.forEach(function (group) {
+          group.items.forEach(function (item) {
+            var value = name === "vendor" ? (group.vendor === "No vendor" ? "Not assigned" : group.vendor) : item[name];
+            if (value) values[value] = true;
+          });
+        });
+      });
       select.textContent = "";
       var all = node("option", "", (name === "company" ? "Company: all" : name === "model" ? "Model: all" : "Vendor: all")); all.value = ""; select.appendChild(all);
       Object.keys(values).sort().forEach(function (value) { var option = node("option", "", value); option.value = value; select.appendChild(option); });
@@ -296,8 +304,8 @@
     var bar = portal.$("[data-selection-bar]");
     bar.classList.toggle("hidden", count === 0);
     portal.$("[data-selection-count]").textContent = count + " selected";
-    portal.$("[data-batch-send]").textContent = "Send batch (" + count + ")";
-    portal.$("[data-batch-receive]").textContent = "Receive batch (" + count + ")";
+    portal.$("[data-batch-send]").textContent = "Send to vendor (" + count + ")";
+    portal.$("[data-batch-receive]").textContent = "Receive from vendor (" + count + ")";
     portal.$("[data-batch-send]").classList.toggle("hidden", state.tab !== "with_it");
     portal.$("[data-batch-receive]").classList.toggle("hidden", state.tab !== "at_vendor");
   }
@@ -335,6 +343,9 @@
       state.tab = tab.getAttribute("data-device-tab");
       all("[data-device-tab]").forEach(function (button) { button.setAttribute("aria-selected", button === tab ? "true" : "false"); });
       all("[data-device-table]").forEach(function (table) { table.classList.toggle("hidden", table.getAttribute("data-device-table") !== state.tab); });
+      all("[data-history-only]").forEach(function (control) { control.classList.toggle("hidden", state.tab !== "history"); });
+      if (window.history && window.history.replaceState) window.history.replaceState(null, "", state.tab === "with_it" ? window.location.pathname : "#" + state.tab);
+      if (state.tab === "history") loadHistory();
       restoreChecks(); updateSelection(); return;
     }
   });
@@ -349,7 +360,7 @@
     });
     portal.actionSlot(actions.querySelector("[data-row-slot='take-back']"), {
       applicable: !!item.assigned_to && taken.status !== "passed", done: taken.status === "passed",
-      doneLabel: "Checked in", label: taken.status === "failed" ? "Retry" : "Remove from user",
+      doneLabel: "Checked in", label: taken.status === "failed" ? "Retry" : "Check in",
       onClick: function () { return performRowAction(item, "take-back", actions.closest("tr")); },
     });
   }
@@ -417,7 +428,7 @@
         return portal.apiJson("/api/maintenance/batches/send", { method: "POST", body: JSON.stringify({ case_ids: ids, vendor_id: Number(vendorId), sent_date: day.value }) });
       }).then(function (results) {
         (results || []).forEach(function (res) { if (res.ok) delete state.selected.with_it[res.case_id]; });
-        showBatchResults("Send", results, ids, "send"); return loadCases();
+        state.history = null; showBatchResults("Send", results, ids, "send"); return loadCases();
       }).catch(function (error) { portal.toast(error.message, "error"); }).then(function () { portal.setBusy(actions, false); });
     });
   }
@@ -425,22 +436,149 @@
   function openReceiveDrawer() {
     var ids = selectedIds("at_vendor");
     if (!ids.length) return;
-    var drawer = portal.drawerForm("Receive batch", {});
+    var drawer = portal.drawerForm("Receive from vendor", {});
     var form = drawer.__form;
     var day = portal.textInput("returned_date", "", { type: "date", value: today(), required: true });
-    form.appendChild(portal.field("Date", day));
-    var actions = portal.formActions("Receive"); form.appendChild(actions);
+    form.appendChild(portal.field("Return date", day));
+    form.appendChild(node("p", "field-hint", "Write what the vendor did to each device. You can leave it empty and add it later from the device page."));
+    var works = {};
+    var list = node("div", "maint-receive-list");
+    ids.forEach(function (id) {
+      var item = state.items.find(function (candidate) { return candidate.case_id === id; }) || { serial: id };
+      var row = node("div", "maint-receive-item");
+      var head = node("div", "maint-receive-head");
+      head.appendChild(node("strong", "mono", item.serial));
+      head.appendChild(node("span", "muted", [item.model, item.reason].filter(Boolean).join(" · ")));
+      row.appendChild(head);
+      var work = node("textarea", "input");
+      work.name = "vendor_work_" + id;
+      work.rows = 2;
+      work.maxLength = 500;
+      work.placeholder = "e.g. Replaced hinge and screen cable";
+      work.setAttribute("aria-label", "What the vendor did to " + item.serial);
+      works[id] = work;
+      row.appendChild(work);
+      list.appendChild(row);
+    });
+    form.appendChild(list);
+    var actions = portal.formActions("Receive " + ids.length); form.appendChild(actions);
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       portal.setBusy(actions, true);
-      portal.apiJson("/api/maintenance/batches/receive", { method: "POST", body: JSON.stringify({ case_ids: ids, returned_date: day.value }) })
+      var payloadWork = {};
+      Object.keys(works).forEach(function (id) { var value = works[id].value.trim(); if (value) payloadWork[id] = value; });
+      portal.apiJson("/api/maintenance/batches/receive", { method: "POST", body: JSON.stringify({ case_ids: ids, returned_date: day.value, vendor_work: payloadWork }) })
         .then(function (results) {
           (results || []).forEach(function (res) { if (res.ok) delete state.selected.at_vendor[res.case_id]; });
-          showBatchResults("Receive", results, ids, "receive"); return loadCases();
+          state.history = null; showBatchResults("Receive", results, ids, "receive"); return loadCases();
         })
         .catch(function (error) { portal.toast(error.message, "error"); })
         .then(function () { portal.setBusy(actions, false); });
     });
+  }
+
+  // -- history: sends and returns grouped by day ---------------------------
+  function dayTitle(value) {
+    var parts = String(value).split("-");
+    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function loadHistory() {
+    var range = filterForm.elements.range.value;
+    if (state.history && state.historyRange === range) { renderHistory(); return Promise.resolve(); }
+    var box = portal.$("[data-history]");
+    box.setAttribute("aria-busy", "true");
+    if (!state.history) { box.textContent = ""; box.appendChild(node("div", "empty", "Loading…")); }
+    return portal.request("/api/maintenance/history?days=" + encodeURIComponent(range))
+      .then(function (days) { state.history = days || []; state.historyRange = range; updateFilterOptions(); renderHistory(); })
+      .catch(function (error) { box.textContent = ""; box.appendChild(node("div", "empty", error.message)); })
+      .then(function () { box.removeAttribute("aria-busy"); });
+  }
+
+  function historyMatches(item, group) {
+    var q = (filterForm.elements.q.value || "").trim().toLowerCase();
+    var company = filterForm.elements.company.value;
+    var model = filterForm.elements.model.value;
+    var vendor = filterForm.elements.vendor.value;
+    if (q && item.serial.toLowerCase().indexOf(q) < 0) return false;
+    if (company && item.company !== company) return false;
+    if (model && item.model !== model) return false;
+    if (vendor && group.vendor !== vendor && !(vendor === "Not assigned" && group.vendor === "No vendor")) return false;
+    return true;
+  }
+
+  function historyTable(group) {
+    var returned = group.kind === "returned";
+    var table = node("table", "table table-compact maint-history-table");
+    var head = node("tr");
+    (returned ? ["Serial", "Model", "Fault", "What the vendor did", "Days"] : ["Serial", "Model", "Company", "Fault"]).forEach(function (label) {
+      head.appendChild(node("th", "table-head", label));
+    });
+    var thead = node("thead"); thead.appendChild(head); table.appendChild(thead);
+    var body = node("tbody");
+    group.items.forEach(function (item) {
+      var row = node("tr", "table-row");
+      var serial = node("td", "table-cell");
+      var link = node("a", "row-link mono", item.serial);
+      link.href = "/maintenance/" + item.case_id;
+      serial.appendChild(link);
+      row.appendChild(serial);
+      row.appendChild(node("td", "table-cell", item.model));
+      if (!returned) row.appendChild(node("td", "table-cell", item.company));
+      row.appendChild(node("td", "table-cell", item.fault || "—"));
+      if (returned) {
+        row.appendChild(node("td", "table-cell" + (item.vendor_work ? "" : " muted"), item.vendor_work || "Not recorded"));
+        row.appendChild(node("td", "table-cell mono", item.days_at_vendor == null ? "—" : item.days_at_vendor + "d"));
+      }
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    return table;
+  }
+
+  function renderHistory() {
+    var box = portal.$("[data-history]");
+    box.textContent = "";
+    var shown = 0;
+    (state.history || []).forEach(function (day) {
+      var groups = day.groups.map(function (group) {
+        return { kind: group.kind, vendor: group.vendor, vendor_id: group.vendor_id,
+          items: group.items.filter(function (item) { return historyMatches(item, group); }) };
+      }).filter(function (group) { return group.items.length; });
+      if (!groups.length) return;
+      shown += 1;
+      var section = node("section", "maint-history-day");
+      var head = node("header", "maint-history-day-head");
+      head.appendChild(node("h3", "maint-history-date", dayTitle(day.day)));
+      var sent = groups.filter(function (g) { return g.kind === "sent"; }).reduce(function (n, g) { return n + g.items.length; }, 0);
+      var back = groups.filter(function (g) { return g.kind === "returned"; }).reduce(function (n, g) { return n + g.items.length; }, 0);
+      var counts = node("div", "maint-history-counts");
+      if (back) counts.appendChild(node("span", "badge badge-success", back + " returned"));
+      if (sent) counts.appendChild(node("span", "badge badge-accent", sent + " sent"));
+      head.appendChild(counts);
+      section.appendChild(head);
+      groups.forEach(function (group) {
+        var block = node("div", "maint-history-group");
+        var title = node("div", "maint-history-group-head");
+        title.appendChild(node("span", "maint-history-kind maint-history-kind-" + group.kind, group.kind === "returned" ? "Returned from" : "Sent to"));
+        if (group.vendor_id) {
+          var vendor = node("a", "maint-history-vendor", group.vendor);
+          vendor.href = "/maintenance/vendors?vendor=" + group.vendor_id;
+          title.appendChild(vendor);
+        } else {
+          title.appendChild(node("strong", "maint-history-vendor", group.vendor));
+        }
+        title.appendChild(node("span", "muted", group.items.length + (group.items.length === 1 ? " device" : " devices")));
+        block.appendChild(title);
+        var wrap = node("div", "table-wrap");
+        wrap.appendChild(historyTable(group));
+        block.appendChild(wrap);
+        section.appendChild(block);
+      });
+      box.appendChild(section);
+    });
+    if (!shown) box.appendChild(node("div", "empty", "No devices were sent or returned in this period."));
   }
 
   function showBatchResults(title, results, ids, mode) {
@@ -453,15 +591,21 @@
       if (mode === "send") {
         row.appendChild(node("span", result.ok ? "badge badge-success" : "badge badge-destructive", result.ok ? "✓ Sent" : "✕ " + (result.error || "Failed")));
       } else {
+        if (result.returned === false) {
+          row.appendChild(node("span", "badge badge-destructive", "✕ Not returned"));
+          row.appendChild(node("span", "field-error", result.error || "Failed"));
+          body.appendChild(row);
+          return;
+        }
         row.appendChild(node("span", "badge badge-success", "✓ Returned"));
-        var ready = node("span", result.ok ? "badge badge-success" : "badge badge-warning", result.ok ? "✓ Status Ready" : "✕ Status Ready");
+        var ready = node("span", result.ok ? "badge badge-success" : "badge badge-warning", result.ok ? "✓ Ready to deploy" : "✕ Ready to deploy");
         row.appendChild(ready);
         if (!result.ok) {
           var retry = actionButton("Retry", "ready-status", { case_id: result.case_id });
           retry.addEventListener("click", function () {
             retry.disabled = true;
             portal.request("/api/maintenance/cases/" + result.case_id + "/ready-status", { method: "POST" }).then(function () {
-              ready.textContent = "✓ Status Ready"; ready.className = "badge badge-success"; retry.remove();
+              ready.textContent = "✓ Ready to deploy"; ready.className = "badge badge-success"; retry.remove();
             }).catch(function (error) { ready.textContent = error.message; retry.disabled = false; });
           });
           row.appendChild(retry);
@@ -473,10 +617,14 @@
 
   portal.$("[data-batch-send]").addEventListener("click", openSendDrawer);
   portal.$("[data-batch-receive]").addEventListener("click", openReceiveDrawer);
-  filterForm.addEventListener("submit", function (event) { event.preventDefault(); renderTables(); });
-  filterForm.addEventListener("change", renderTables);
+  filterForm.addEventListener("submit", function (event) { event.preventDefault(); renderTables(); if (state.tab === "history") loadHistory(); });
+  filterForm.addEventListener("change", function () { renderTables(); if (state.tab === "history") loadHistory(); });
 
   populateReasons();
   populateVendors();
-  loadCases();
+  loadCases().then(function () {
+    var wanted = (window.location.hash || "").replace("#", "");
+    var tab = wanted && portal.$("[data-device-tab='" + wanted + "']");
+    if (tab) tab.click();
+  });
 })();

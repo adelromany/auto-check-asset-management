@@ -52,11 +52,28 @@ class MaintenanceBatchSend(BaseModel):
 class MaintenanceBatchReceive(BaseModel):
     case_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
     returned_date: date
+    # What the vendor did, per device in the batch (optional, keyed by case id).
+    vendor_work: dict[uuid.UUID, str] = Field(default_factory=dict)
+
+    @field_validator("vendor_work")
+    @classmethod
+    def _clean_vendor_work(cls, value: dict[uuid.UUID, str]) -> dict[uuid.UUID, str]:
+        cleaned: dict[uuid.UUID, str] = {}
+        for case_id, text in value.items():
+            item = (text or "").strip()
+            if len(item) > 500:
+                raise ValueError("vendor work must be 500 characters or fewer")
+            if item:
+                cleaned[case_id] = item
+        return cleaned
 
 
 class MaintenanceBatchResult(BaseModel):
     case_id: uuid.UUID
     ok: bool
+    # Receive only: whether the return itself was recorded (the Snipe-IT
+    # "Ready to deploy" status can still fail afterwards and be retried).
+    returned: bool | None = None
     error: str | None = None
 
 
@@ -134,3 +151,79 @@ class MaintenanceReason(BaseModel):
 
     id: int
     name: str
+
+
+class MaintenanceHistoryItem(BaseModel):
+    case_id: uuid.UUID
+    serial: str
+    model: str
+    company: str
+    fault: str | None = None
+    vendor_work: str | None = None
+    days_at_vendor: int | None = None
+
+
+class MaintenanceHistoryGroup(BaseModel):
+    kind: str  # "sent" or "returned"
+    vendor_id: int | None = None
+    vendor: str
+    items: list[MaintenanceHistoryItem]
+
+
+class MaintenanceHistoryDay(BaseModel):
+    day: date
+    sent: int
+    returned: int
+    groups: list[MaintenanceHistoryGroup]
+
+
+class NamedCount(BaseModel):
+    name: str
+    count: int
+
+
+class BucketCount(BaseModel):
+    label: str
+    count: int
+
+
+class VendorMonthlySeries(BaseModel):
+    vendor_id: int | None = None
+    vendor: str
+    counts: list[int]
+
+
+class TurnaroundStats(BaseModel):
+    avg_days: float | None = None
+    median_days: float | None = None
+    p90_days: int | None = None
+
+
+class VendorAnalyticsTotals(TurnaroundStats):
+    sent: int
+    returned: int
+    at_vendor_now: int
+    overdue_now: int
+
+
+class VendorComparisonRow(TurnaroundStats):
+    id: int | None = None
+    name: str
+    sent: int
+    returned: int
+    at_vendor_now: int
+    overdue_now: int
+    top_fault: str | None = None
+    top_model: str | None = None
+
+
+class VendorAnalytics(BaseModel):
+    vendor_id: int | None = None
+    months: list[str]
+    monthly: list[VendorMonthlySeries]
+    returned_monthly: list[int]
+    totals: VendorAnalyticsTotals
+    turnaround: list[BucketCount]
+    models: list[NamedCount]
+    faults: list[NamedCount]
+    per_vendor: list[VendorComparisonRow]

@@ -46,6 +46,7 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/domain/company_rules.py | domain | pure company normalization and recipient-company conflict rules |
 | module | app/domain/form_fill.py | domain | pure Word template engineer-placeholder replacement |
 | module | app/domain/maintenance_rules.py | domain | pure maintenance state derivation, turnaround days and due dates |
+| module | app/domain/maintenance_analytics.py | domain | pure maintenance history by day and per-vendor analytics (monthly volume, models, faults, turnaround) |
   | module | app/domain/software_rules.py | domain | pure hardware, required software and activation evaluators |
 | module | app/domain/errors.py | domain | typed handover workflow exceptions |
 | module | app/domain/redaction.py | domain | strip windows_activation.partial_key before storage |
@@ -72,7 +73,7 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/services/device_history.py | service | device search summaries and milestone history cards |
 | module | app/services/pending_users.py | service | recurring pending-user lookup and automatic linking |
 | module | app/services/dashboard.py | service | database-side dashboard aggregates and page-sized handover rows |
-| module | app/services/maintenance.py | service | maintenance intake, Snipe-IT status/take-back, batch transitions and case queries |
+| module | app/services/maintenance.py | service | maintenance intake, Snipe-IT status/take-back, batch transitions (with vendor work), case queries, history and vendor analytics |
 | module | app/services/sessions.py | service | in-memory short-code session store |
 | module | app/routers/pages.py | router | four-screen shell (dashboard, handovers, maintenance, sync), case pages/history, legacy 308 redirects, /api/me |
 | module | app/routers/agent.py | router | session code create/poll/submit |
@@ -149,6 +150,8 @@ The project graph is a map of what depends on what, so any change can be assesse
 | route | POST /api/maintenance/cases/{id}/ready-status | app/routers/maintenance.py |
 | route | POST /api/maintenance/batches/send | app/routers/maintenance.py |
 | route | POST /api/maintenance/batches/receive | app/routers/maintenance.py |
+| route | GET /api/maintenance/history | app/routers/maintenance.py |
+| route | GET /api/maintenance/vendors/analytics | app/routers/maintenance.py |
 | route | GET /api/maintenance/vendors | app/routers/maintenance.py |
 | route | POST /api/maintenance/vendors | app/routers/maintenance.py |
 | route | GET /api/maintenance/reasons | app/routers/maintenance.py |
@@ -216,8 +219,12 @@ The project graph is a map of what depends on what, so any change can be assesse
 | asset | static/js/theme-init.js | every page | pre-paint theme, external for CSP |
 | asset | static/js/handovers.js | handovers.html | board filter memory and registration trigger |
 | asset | static/js/maintenance.js | legacy maintenance pages | legacy tabs, vendor panel, send/receive drawers |
-| asset | static/js/maintenance_dashboard.js | maintenance.html | maintenance dashboard bar rendering |
-| asset | static/js/maintenance_devices.js | maintenance_devices.html | device intake, filters and batch send/receive |
+| asset | static/js/charts.js | dashboard.html, maintenance.html, maintenance_vendors.html | shared SVG charts: ring, ranked bars, columns, sparkline, tooltip (no library) |
+| asset | static/js/dashboard_charts.js | dashboard.html | handover per-day columns and sparklines over charts.js |
+| asset | static/js/maintenance_dashboard.js | maintenance.html | maintenance KPIs and charts (monthly sent/returned, at vendors, open by model/fault/company) |
+| asset | static/js/maintenance_devices.js | maintenance_devices.html | device intake, filters, batch send/receive with per-device vendor work, History tab by day |
+| asset | static/js/maintenance_vendors.js | maintenance_vendors.html | vendor filter chips, analytics charts, comparison table and directory |
+| asset | tools/import_hq_console.py | CLI | one-off import of the old HQ Console maintenance SQLite (normalised models/faults) |
 | asset | static/js/maintenance_case.js | maintenance_case.html | compact maintenance case actions |
 | asset | static/js/sync.js | sync.html, case.html | device-check flow and copy feedback |
 | asset | static/js/case.js | case.html | operation drawers, cancel, sync, maintenance |
@@ -230,6 +237,8 @@ The project graph is a map of what depends on what, so any change can be assesse
 | app/routers/agent.py | imports | app/services/sessions.py |
 | app/routers/agent.py | imports | app/schemas.py |
 | app/routers/snipeit.py | imports | app/clients/snipeit.py |
+| app/services/maintenance.py | imports | app/domain/maintenance_analytics.py |
+| app/routers/maintenance.py | imports | app/services/maintenance.py |
 | app/clients/snipeit.py | uses | Snipe-IT API |
 | app/auth.py | uses | Entra ID (OIDC) |
 | stage user_signed_in | depends_on | stage device_prepared |

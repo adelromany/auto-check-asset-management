@@ -58,12 +58,12 @@
       },
       "take-back": {
         applicable: !!holder && taken.status !== "passed", done: taken.status === "passed",
-        doneLabel: "Checked in", label: taken.status === "failed" ? "Retry" : "Remove from user",
+        doneLabel: "Checked in", label: taken.status === "failed" ? "Retry" : "Check in",
         onClick: function () { return perform("take-back"); },
       },
       "ready-status": {
         applicable: ready.status === "failed" || ready.status === "not_done",
-        done: ready.status === "passed", doneLabel: "Ready to deploy", label: "Retry status",
+        done: ready.status === "passed", doneLabel: "Ready to deploy", label: "Retry Ready to deploy",
         onClick: function () { return perform("ready-status"); },
       },
     };
@@ -74,6 +74,35 @@
     menuHost.textContent = "";
     menuHost.appendChild(portal.caseMenu(detail.id, detail.status, detail.maintenance_state));
   }
+
+  var editWork = portal.$("[data-edit-vendor-work]");
+  if (editWork) editWork.addEventListener("click", function () {
+    var shown = portal.$("[data-vendor-work]");
+    var drawer = portal.drawerForm("What the vendor did", {});
+    var form = drawer.__form;
+    var work = portal.el("textarea", "input");
+    work.name = "vendor_work"; work.rows = 4; work.maxLength = 500;
+    work.value = editWork.textContent.trim() === "Edit" ? shown.textContent : "";
+    form.appendChild(portal.field("Vendor work", work));
+    var error = portal.el("p", "field-error", "");
+    error.setAttribute("aria-live", "polite");
+    form.appendChild(error);
+    var actions = portal.formActions("Save");
+    form.appendChild(actions);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      portal.setBusy(actions, true);
+      portal.apiJson(base + "/maintenance", { method: "POST", body: JSON.stringify({ vendor_work: work.value.trim() || null }) })
+        .then(function (detail) {
+          var saved = detail.maintenance && detail.maintenance.vendor_work;
+          shown.textContent = saved || "Not recorded";
+          editWork.textContent = saved ? "Edit" : "Add";
+          portal.closeDrawer();
+          portal.toast("Vendor work saved.", "success");
+        })
+        .catch(function (err) { error.textContent = err.message; portal.setBusy(actions, false); });
+    });
+  });
 
   portal.request(base).then(renderActions).catch(function (error) {
     portal.$("[data-maint-result]").textContent = error.message;

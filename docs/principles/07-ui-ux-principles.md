@@ -11,7 +11,7 @@ The UI is server-rendered Jinja + vanilla JS, styled by Tailwind v4 with the sha
 - UIX-19 The theme bootstrap is `static/js/theme-init.js`, loaded synchronously in `<head>`; it must stay external so the CSP can remain inline-free. The toggle itself remains `static/js/theme.js`.
 
 ## Vocabulary
-- UIX-06 Use Snipe-IT words on screen: Checkout / Checkin. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right.
+- UIX-06 Use Snipe-IT words on screen: Checkout / Check in. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right. Maintenance glossary (D-86): states Needs maintenance / At vendor / Returned; the fault field is "Fault"; batch actions are "Send to vendor" / "Receive from vendor".
 
 ## Hierarchy and flow
 - UIX-07 Each screen has one primary action, visually distinct from secondary ones.
@@ -22,7 +22,7 @@ The UI is server-rendered Jinja + vanilla JS, styled by Tailwind v4 with the sha
 - UIX-21 The printable report includes an explicit `[Company legal text goes here]` placeholder until the owner supplies approved wording; it must not invent legal claims.
 - UIX-22 The case board stays calm via a 3-zone architecture: Sticky Passport (left), 3-lane Board (center), and Side-sheet Drawer (right). Visible words are strictly budgeted at 220 (1440 px), 160 (768 px), and 80 (390 px). Supporting evidence, secondary inputs, and per-operation forms live inside the drawer, keeping the board tranquil and readable at all viewports.
 - UIX-23 The accent is the `b_labs` teal and the neutrals are charcoal in both themes. Status colours (success, warning, destructive) stay semantic and always carry text, never colour alone.
-- UIX-24 Maintenance presents the three derived states (Needs maintenance, In maintenance, Returned) as lanes, a vendor panel with "here / avg / overdue", days-at-vendor clocks, and an at-vendors table (sent, expected return, reference). A vendor ("المورد") is a company that repairs devices.
+- UIX-24 Maintenance presents the three derived states (Needs maintenance, At vendor, Returned) as lanes, a vendor panel with "here / avg / overdue", days-at-vendor clocks, and an at-vendors table (sent, expected return, reference). A vendor ("المورد") is a company that repairs devices.
 
 ## States and feedback
 - UIX-11 Every list/table has three distinct states: loading (skeleton or spinner), empty (message with a next action), populated.
@@ -45,3 +45,4 @@ The UI is server-rendered Jinja + vanilla JS, styled by Tailwind v4 with the sha
 - UIX-28 The "All operations passed" chip appears only when every operation passed and there is at least one operation.
 - UIX-29 Self-host the Inter and JetBrains Mono variable fonts and their OFL licenses under `static/fonts/`; do not fetch fonts from a CDN.
 - UIX-30 Maintenance registration records reported issue, governed diagnosis category, priority and notes. Fresh and upgraded Alembic databases contain the default governed vendor/category lists; the UI must not depend on test-only seed hooks.
+- UIX-31 Charts use `static/js/charts.js` and the `--series-*` tokens only (D-84): thin marks, rounded data-ends, recessive grid, a legend or direct label for every series, hover tooltips that never hold the only copy of a value, and grey for catch-all buckets. Fold anything past six categories into "Other".

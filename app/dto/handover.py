@@ -149,6 +149,7 @@ class MaintenanceInfoOut(BaseModel):
     is_overdue: bool = False
     outcome: str | None = None
     outcome_note: str | None = None
+    vendor_work: str | None = None
     cost: str | None = None
     warranty: str | None = None
 
@@ -210,6 +211,7 @@ class MaintenanceInfoOut(BaseModel):
                 ),
                 "outcome": getattr(data, "outcome", None),
                 "outcome_note": getattr(data, "outcome_note", None),
+                "vendor_work": getattr(data, "vendor_work", None),
                 "cost": getattr(data, "cost", None),
                 "warranty": getattr(data, "warranty", None),
             }
@@ -232,6 +234,7 @@ class MaintenanceUpdate(BaseModel):
     returned_date: date | None = None
     outcome: str | None = None
     outcome_note: str | None = None
+    vendor_work: str | None = None
     cost: str | None = None
     warranty: str | None = None
 

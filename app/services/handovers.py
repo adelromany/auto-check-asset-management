@@ -621,7 +621,13 @@ class HandoverService:
     ) -> HandoverDetailView:
         """Update typed maintenance fields on a maintenance case."""
         handover = await self.get(handover_id, with_details=True)
-        self._ensure_open(handover)
+        # What the vendor did is only known after the device comes back, so
+        # it stays editable on a completed (returned) case; cancelled stays locked.
+        if set(fields) <= {"vendor_work"}:
+            if handover.status == HandoverStatus.CANCELLED.value:
+                self._ensure_open(handover)
+        else:
+            self._ensure_open(handover)
         if handover.kind != CaseKind.MAINTENANCE.value:
             raise CaseStateConflict(
                 "Cannot update maintenance fields on a non-maintenance case."

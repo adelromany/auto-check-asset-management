@@ -193,12 +193,12 @@
     if (!host) return;
     host.textContent = "";
     var rows = (data.by_company || []).filter(function (row) { return row.ready; });
-    if (!rows.length) {
-      host.appendChild(portal.el("p", "muted", "—"));
-    } else {
-      var max = Math.max.apply(null, rows.map(function (row) { return row.ready; }));
-      rows.forEach(function (row) {
-        host.appendChild(barRow(row.company, row.ready, max, "ready", row.company));
+    if (window.charts) {
+      window.charts.ring(host, rows.map(function (row) { return { name: row.company, count: row.ready }; }), {
+        centerLabel: "Ready",
+        ariaLabel: "Ready labs by company",
+        emptyText: "No ready labs",
+        legendAttrs: function (item) { return { "data-filter": "ready", "data-company-filter": item.name }; },
       });
     }
     var models = document.querySelector("[data-ready-models]");

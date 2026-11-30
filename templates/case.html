@@ -18,7 +18,7 @@
     {% else %}<span class="badge badge-outline">{{ row.status.replace('_',' ')|title }}</span>{% endif %}
     {% if row.all_passed %}<span class="badge badge-success" data-all-passed>All operations passed</span>{% endif %}
     {% if row.kind == 'maintenance' %}
-    <span class="badge badge-accent">{{ {'needs_maintenance': 'Needs maintenance', 'in_maintenance': 'In maintenance', 'returned': 'Returned'}[row.maintenance_state or 'needs_maintenance'] }}</span>
+    <span class="badge badge-accent">{{ {'needs_maintenance': 'Needs maintenance', 'in_maintenance': 'At vendor', 'returned': 'Returned'}[row.maintenance_state or 'needs_maintenance'] }}</span>
     {% if row.vendor %}<span class="badge badge-outline">{{ row.vendor }}</span>{% endif %}
     {% endif %}
     <a href="/{{ 'maintenance' if row.kind == 'maintenance' else 'handovers' }}/{{ handover.id }}/history" class="link-quiet">History ({{ event_total }})</a>
@@ -52,7 +52,7 @@
       {% if row.kind == 'maintenance' %}
       <h3 class="passport-section">Repair</h3>
       <dl class="facts">
-        <div class="fact"><dt>State</dt><dd>{{ {'needs_maintenance': 'Needs maintenance', 'in_maintenance': 'In maintenance', 'returned': 'Returned'}[row.maintenance_state or 'needs_maintenance'] }}</dd></div>
+        <div class="fact"><dt>State</dt><dd>{{ {'needs_maintenance': 'Needs maintenance', 'in_maintenance': 'At vendor', 'returned': 'Returned'}[row.maintenance_state or 'needs_maintenance'] }}</dd></div>
         {% if maintenance and maintenance.reported_issue %}<div class="fact"><dt>Issue</dt><dd>{{ maintenance.reported_issue[:120] }}</dd></div>{% endif %}
         {% if maintenance and maintenance.priority %}<div class="fact"><dt>Priority</dt><dd>{{ maintenance.priority|title }}</dd></div>{% endif %}
         {% if row.vendor %}<div class="fact"><dt>Vendor</dt><dd>{{ row.vendor }}</dd></div>{% endif %}

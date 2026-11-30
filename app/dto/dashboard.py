@@ -127,6 +127,7 @@ class MaintenanceCaseOut(BaseModel):
     state: str
     days: int = 0
     reason: str | None = None
+    fault: str | None = None
     received_date: date | None = None
     sent_date: date | None = None
     returned_date: date | None = None

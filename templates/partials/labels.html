@@ -54,7 +54,7 @@
 
 {%- macro maintenance_badge(state) -%}
 {%- if state == "returned" -%}<span class="badge badge-success">Returned</span>
-{%- elif state == "in_maintenance" -%}<span class="badge badge-default">In maintenance</span>
+{%- elif state == "in_maintenance" -%}<span class="badge badge-default">At vendor</span>
 {%- else -%}<span class="badge badge-warning">Needs maintenance</span>
 {%- endif -%}
 {%- endmacro -%}

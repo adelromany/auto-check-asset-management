@@ -11,10 +11,47 @@
   </div>
 </header>
 
-<section class="vendor-overview" data-vendor-overview aria-label="Vendor summary"></section>
+<div class="vendor-filters" role="group" aria-label="Vendor analysis filters">
+  <div class="chip-row" data-vendor-chips role="group" aria-label="Vendor"></div>
+  <select class="input input-inline" data-vendor-months aria-label="Period">
+    <option value="6">Last 6 months</option>
+    <option value="12" selected>Last 12 months</option>
+    <option value="24">Last 24 months</option>
+  </select>
+</div>
 
-<section class="card vendor-analytics-card" aria-labelledby="vendor-analytics-title">
-  <div class="card-header"><div><p class="vendor-eyebrow">Service performance</p><h2 class="card-title" id="vendor-analytics-title">Vendor analysis</h2></div></div>
+<section class="kpi-grid vendor-kpis" aria-label="Vendor totals" data-vendor-kpis>
+  <div class="tile kpi"><span class="tile-label">Sent</span><span class="tile-value" data-vkpi="sent">—</span><span class="field-hint" data-vkpi-note="sent">Devices sent for repair</span></div>
+  <div class="tile kpi"><span class="tile-label">Returned</span><span class="tile-value" data-vkpi="returned">—</span><span class="field-hint" data-vkpi-note="returned">Back from the vendor</span></div>
+  <div class="tile kpi"><span class="tile-label">At vendor now</span><span class="tile-value" data-vkpi="at_vendor_now">—</span><span class="field-hint" data-vkpi-note="at_vendor_now">Not returned yet</span></div>
+  <div class="tile kpi"><span class="tile-label">Overdue</span><span class="tile-value" data-vkpi="overdue_now">—</span><span class="field-hint">Past the expected return</span></div>
+  <div class="tile kpi"><span class="tile-label">Typical turnaround</span><span class="tile-value" data-vkpi="median_days">—</span><span class="field-hint" data-vkpi-note="median_days">Median days at the vendor</span></div>
+</section>
+
+<div class="dash-row dash-row-2 mt-4">
+  <section class="card" aria-labelledby="vendor-monthly-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-monthly-title">Devices sent per month</h2><p class="card-description" data-vendor-scope-note>All vendors</p></div></div>
+    <div class="card-content"><div data-chart="vendor-monthly" class="chart-host"></div></div>
+  </section>
+  <section class="card" aria-labelledby="vendor-models-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-models-title">Models sent</h2><p class="card-description">Split by device model</p></div></div>
+    <div class="card-content"><div data-chart="vendor-models"></div></div>
+  </section>
+</div>
+
+<div class="dash-row vendor-row-2 mt-4">
+  <section class="card" aria-labelledby="vendor-faults-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-faults-title">Fault reasons</h2><p class="card-description">Why devices were sent</p></div></div>
+    <div class="card-content"><div data-chart="vendor-faults"></div></div>
+  </section>
+  <section class="card" aria-labelledby="vendor-turnaround-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-turnaround-title">Turnaround</h2><p class="card-description">Days from sent to returned</p></div></div>
+    <div class="card-content"><div data-chart="vendor-turnaround"></div></div>
+  </section>
+</div>
+
+<section class="card vendor-analytics-card mt-4" aria-labelledby="vendor-analytics-title">
+  <div class="card-header"><div><p class="vendor-eyebrow">Service performance</p><h2 class="card-title" id="vendor-analytics-title">Compare vendors</h2></div></div>
   <div class="card-content" data-vendor-analytics aria-live="polite"></div>
 </section>
 
@@ -23,4 +60,5 @@
   <div class="vendor-grid" data-vendor-grid aria-live="polite"></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/maintenance_vendors.js?v=analytics-3" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/charts.js?v=1" defer></script>
+<script src="/static/js/maintenance_vendors.js?v=analytics-4" defer></script>{% endblock %}

@@ -409,7 +409,7 @@
             match.appendChild(chips);
             match.appendChild(portal.el("div", "muted", device.assigned_to ? "With: " + (device.assigned_to.name || device.assigned_to.username) : "Not assigned"));
             if (device.open_case) {
-              if (device.open_case.kind === "maintenance") chips.appendChild(portal.el("span", "badge badge-warning", "In maintenance"));
+              if (device.open_case.kind === "maintenance") chips.appendChild(portal.el("span", "badge badge-warning", "Maintenance case"));
               var open = portal.el("a", "btn btn-outline btn-sm", "Open case");
               open.href = device.open_case.url;
               match.appendChild(open);
