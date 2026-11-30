@@ -23,6 +23,7 @@ from app.db.models.maintenance import (
     MaintenanceInfo,
     MaintenanceVendor,
 )
+from app.domain.model_names import canonical_model
 from app.domain.maintenance_rules import (
     MaintenanceState,
     derive_maintenance_state,
@@ -91,6 +92,9 @@ _FIELD_NAMES: tuple[str, ...] = (
     "outcome_note",
     "vendor_work",
     "cost",
+    "cost_before_tax",
+    "cost_after_tax",
+    "cost_is_mock",
     "warranty",
 )
 
@@ -403,8 +407,6 @@ class MaintenanceRepository:
             statement = statement.where(case_state_filter(state))
         if company:
             statement = statement.where(Handover.device_company == company)
-        if model:
-            statement = statement.where(Handover.device_model == model)
         if vendor_id is not None:
             statement = statement.where(MaintenanceInfo.destination_id == vendor_id)
         if q:
@@ -412,7 +414,11 @@ class MaintenanceRepository:
         result = await self._session.execute(
             statement.order_by(Handover.created_at.desc(), Handover.id)
         )
-        return [self._case_row(handover, info) for handover, info in result.all()]
+        rows = [self._case_row(handover, info) for handover, info in result.all()]
+        if model:
+            wanted = canonical_model(model)
+            rows = [row for row in rows if row["model"] == wanted]
+        return rows
 
     async def history_rows(
         self,
@@ -452,6 +458,9 @@ class MaintenanceRepository:
             row = self._case_row(handover, info)
             row["diagnosis_category"] = info.diagnosis_category
             row["vendor_work"] = info.vendor_work
+            row["cost_before_tax"] = info.cost_before_tax
+            row["cost_after_tax"] = info.cost_after_tax
+            row["cost_is_mock"] = bool(info.cost_is_mock)
             rows.append(row)
         return rows
 
@@ -472,7 +481,7 @@ class MaintenanceRepository:
         return {
             "case_id": handover.id,
             "serial": handover.device_serial,
-            "model": handover.device_model or "Unknown",
+            "model": canonical_model(handover.device_model) or "Unknown",
             "company": handover.device_company or "Unknown",
             "vendor": vendor,
             "vendor_id": info.destination_id if info is not None else None,
@@ -493,5 +502,11 @@ class MaintenanceRepository:
                 else None
             ),
             "fault": info.diagnosis_category if info is not None else None,
+            "cost_after_tax": (
+                float(info.cost_after_tax)
+                if info is not None and info.cost_after_tax is not None
+                else None
+            ),
+            "cost_is_mock": bool(info.cost_is_mock) if info is not None else False,
         }
 

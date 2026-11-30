@@ -879,7 +879,7 @@
 
 .mode-choice[aria-pressed="true"], .case-mode-control [aria-pressed="true"] { @apply border-accent bg-accent text-accent-foreground; }
 .mode-choice-icon { @apply text-xl; }
-.case-mode-control { @apply mb-4 w-fit; }
+.case-mode-control { @apply mb-4 w-fit max-w-full flex-wrap; }
 .handover-row { @apply flex flex-wrap items-center gap-3 py-3 md:grid md:grid-cols-[minmax(8rem,1fr)_minmax(7rem,1fr)_auto_minmax(10rem,1.2fr)_minmax(8rem,1fr)_minmax(7rem,1fr)_auto_auto]; }
   .handover-serial { @apply font-medium; }
   .handover-model, .handover-recipient { @apply min-w-0 truncate; }
@@ -912,7 +912,8 @@
   .kpi-grid { @apply grid grid-cols-1 gap-3 sm:grid-cols-3; }
   .maint-kpis { @apply sm:grid-cols-2 xl:grid-cols-4; }
   .maint-kpis.dash-kpis { @apply sm:grid-cols-3 xl:grid-cols-3; }
-  .vendor-kpis { @apply sm:grid-cols-3 xl:grid-cols-5; }
+  .vendor-kpis { @apply sm:grid-cols-3 xl:grid-cols-6; }
+  .maint-kpis-5 { @apply xl:grid-cols-5; }
   .maint-kpis .tile { @apply flex flex-col gap-1 no-underline hover:border-ring/50; }
   .section-title { @apply text-base font-semibold tracking-tight; }
   .chart-host { @apply min-h-56; }
@@ -1079,6 +1080,8 @@
   .maint-history-table td:nth-child(4) { @apply max-w-md whitespace-normal; }
   .maint-receive-list { @apply flex flex-col gap-3; }
   .maint-receive-item { @apply flex flex-col gap-1.5 rounded-lg border p-2.5; }
+  .maint-receive-price { @apply flex flex-wrap items-center gap-2; }
+  .maint-receive-price .input { @apply w-36; }
   .maint-receive-head { @apply flex flex-wrap items-baseline gap-2 text-sm; }
   .maint-result-row { @apply flex flex-wrap items-center gap-2 border-b py-2 last:border-b-0; }
   .maint-case-card { @apply mx-auto max-w-4xl; }

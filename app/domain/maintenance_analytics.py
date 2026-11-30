@@ -10,8 +10,11 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from datetime import date
+from decimal import Decimal
 from statistics import median
 from typing import Any, Iterable
+
+from .model_names import canonical_model
 
 NOT_SET = "Not set"
 NO_VENDOR = "No vendor"
@@ -33,6 +36,10 @@ def turnaround(row: dict[str, Any]) -> int | None:
     return max(0, (returned - sent).days)
 
 
+def _model(row: dict[str, Any]) -> str:
+    return canonical_model(row.get("model")) or "Unknown"
+
+
 def _fault(row: dict[str, Any]) -> str:
     return (row.get("diagnosis_category") or "").strip() or NOT_SET
 
@@ -41,7 +48,7 @@ def _item(row: dict[str, Any], *, with_return: bool) -> dict[str, Any]:
     item = {
         "case_id": row["case_id"],
         "serial": row["serial"],
-        "model": row.get("model") or "Unknown",
+        "model": _model(row),
         "company": row.get("company") or "Unknown",
         "fault": row.get("reason") or row.get("diagnosis_category") or None,
     }
@@ -64,7 +71,7 @@ def build_history(
     )
     for row in rows:
         if needle and needle not in str(row.get("serial") or "").casefold() and needle not in str(
-            row.get("model") or ""
+            _model(row)
         ).casefold():
             continue
         vendor_key = (row.get("vendor_id"), row.get("vendor") or NO_VENDOR)
@@ -138,6 +145,67 @@ def _buckets(values: list[int]) -> list[dict[str, Any]]:
     return result
 
 
+def _price(row: dict[str, Any]) -> Decimal | None:
+    value = row.get("cost_after_tax")
+    return None if value is None else Decimal(str(value))
+
+
+def _before_tax(row: dict[str, Any]) -> Decimal:
+    value = row.get("cost_before_tax")
+    return Decimal("0") if value is None else Decimal(str(value))
+
+
+def _cost_groups(
+    pairs: list[tuple[str, Decimal]], limit: int | None = None
+) -> list[dict[str, Any]]:
+    """Total and average per name, biggest total first; the tail becomes Other."""
+    totals: dict[str, list[Decimal]] = defaultdict(list)
+    for name, price in pairs:
+        totals[name].append(price)
+    ranked = sorted(
+        totals.items(), key=lambda entry: (-sum(entry[1]), entry[0].casefold())
+    )
+    if limit is not None and len(ranked) > limit:
+        rest = [price for _, prices in ranked[limit:] for price in prices]
+        ranked = ranked[:limit] + [(OTHER, rest)]
+    return [
+        {
+            "name": name,
+            "total": float(round(sum(prices), 2)),
+            "avg": float(round(sum(prices) / len(prices), 2)),
+        }
+        for name, prices in ranked
+    ]
+
+
+def build_costs(
+    scope: list[dict[str, Any]], keys: list[str], *, top: int = 6
+) -> dict[str, Any]:
+    """Spend figures of the rows in scope; money is EGP, after tax unless named."""
+    priced = [row for row in scope if _price(row) is not None]
+    total_after = sum((_price(row) for row in priced), Decimal("0"))
+    monthly = [Decimal("0")] * len(keys)
+    for row in priced:
+        returned = row.get("returned_date")
+        if returned is not None and returned.strftime("%Y-%m") in keys:
+            monthly[keys.index(returned.strftime("%Y-%m"))] += _price(row)
+    return {
+        "total_before_tax": float(round(sum((_before_tax(row) for row in priced), Decimal("0")), 2)),
+        "total_after_tax": float(round(total_after, 2)),
+        "avg_after_tax_per_device": (
+            float(round(total_after / len(priced), 2)) if priced else None
+        ),
+        "priced_devices": len(priced),
+        "has_mock": any(row.get("cost_is_mock") for row in priced),
+        "monthly_after_tax": [float(round(value, 2)) for value in monthly],
+        "by_vendor": _cost_groups(
+            [(row.get("vendor") or NO_VENDOR, _price(row)) for row in priced]
+        ),
+        "by_fault": _cost_groups([(_fault(row), _price(row)) for row in priced]),
+        "by_model": _cost_groups([(_model(row), _price(row)) for row in priced], top),
+    }
+
+
 def vendor_analytics(
     rows: list[dict[str, Any]],
     *,
@@ -199,8 +267,9 @@ def vendor_analytics(
             by_vendor.setdefault(row.get("vendor_id"), [])
     for vid, items in by_vendor.items():
         values = [d for d in (turnaround(row) for row in items) if d is not None]
+        prices = [_price(row) for row in items if _price(row) is not None]
         faults = Counter(_fault(row) for row in items)
-        models = Counter(row.get("model") or "Unknown" for row in items)
+        models = Counter(_model(row) for row in items)
         per_vendor.append(
             {
                 "id": vid,
@@ -211,6 +280,10 @@ def vendor_analytics(
                 "overdue_now": overdue.get(vid, 0) if vid is not None else 0,
                 "top_fault": faults.most_common(1)[0][0] if faults else None,
                 "top_model": models.most_common(1)[0][0] if models else None,
+                "spend_after_tax": float(round(sum(prices, Decimal("0")), 2)),
+                "avg_after_tax": (
+                    float(round(sum(prices, Decimal("0")) / len(prices), 2)) if prices else None
+                ),
                 **_stats(values),
             }
         )
@@ -231,7 +304,8 @@ def vendor_analytics(
             **_stats(days),
         },
         "turnaround": _buckets(days),
-        "models": _top(Counter(row.get("model") or "Unknown" for row in scope), top),
+        "models": _top(Counter(_model(row) for row in scope), top),
         "faults": _top(Counter(_fault(row) for row in scope), top),
         "per_vendor": per_vendor,
+        "costs": build_costs(scope, keys, top=top),
     }

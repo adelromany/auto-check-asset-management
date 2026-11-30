@@ -21,6 +21,7 @@ from app import config
 from app.clients.snipeit import SnipeItClient, SnipeItError, SnipeItNotFound
 from app.db.models.handover import Event, Handover, HandoverStage
 from app.db.models.maintenance import MaintenanceInfo
+from app.domain.maintenance_costs import after_tax, money
 from app.domain.maintenance_rules import MaintenanceState, derive_maintenance_state
 from app.repositories.maintenance import MaintenanceRepository
 from app.domain.catalog import (
@@ -623,7 +624,15 @@ class HandoverService:
         handover = await self.get(handover_id, with_details=True)
         # What the vendor did is only known after the device comes back, so
         # it stays editable on a completed (returned) case; cancelled stays locked.
-        if set(fields) <= {"vendor_work"}:
+        fields = dict(fields)
+        if "cost_before_tax" in fields:
+            price = fields["cost_before_tax"]
+            fields["cost_after_tax"] = (
+                None if price is None else after_tax(price, config.MAINT_VAT_RATE)
+            )
+            fields["cost_before_tax"] = None if price is None else money(price)
+            fields["cost_is_mock"] = False
+        if set(fields) <= {"vendor_work", "cost_before_tax", "cost_after_tax", "cost_is_mock"}:
             if handover.status == HandoverStatus.CANCELLED.value:
                 self._ensure_open(handover)
         else:

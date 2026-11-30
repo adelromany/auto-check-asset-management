@@ -6,6 +6,7 @@ or tests may need fresh after a reload).
 """
 
 import os
+from decimal import Decimal
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -73,6 +74,8 @@ SNIPEIT_STATUS_READY = os.getenv("SNIPEIT_STATUS_READY", "Ready to deploy")
 # Maintenance age thresholds used by the maintenance-only dashboard.
 MAINT_WARN_DAYS = int(os.getenv("MAINT_WARN_DAYS", "7"))
 MAINT_LATE_DAYS = int(os.getenv("MAINT_LATE_DAYS", "14"))
+# VAT added to maintenance prices (EGP); the portal stores before and after tax.
+MAINT_VAT_RATE = Decimal(os.getenv("MAINT_VAT_RATE", "0.14"))
 STALL_HOURS = int(os.getenv("STALL_HOURS", "24"))
 PENDING_USER_CHECK_HOURS = float(os.getenv("PENDING_USER_CHECK_HOURS", "24"))
 PENDING_USER_CHECK_ENABLED = os.getenv("PENDING_USER_CHECK_ENABLED", "true").lower() == "true"

@@ -25,6 +25,7 @@
   <div class="tile kpi"><span class="tile-label">Returned</span><span class="tile-value" data-vkpi="returned">—</span><span class="field-hint" data-vkpi-note="returned">Back from the vendor</span></div>
   <div class="tile kpi"><span class="tile-label">At vendor now</span><span class="tile-value" data-vkpi="at_vendor_now">—</span><span class="field-hint" data-vkpi-note="at_vendor_now">Not returned yet</span></div>
   <div class="tile kpi"><span class="tile-label">Overdue</span><span class="tile-value" data-vkpi="overdue_now">—</span><span class="field-hint">Past the expected return</span></div>
+  <div class="tile kpi"><span class="tile-label">Spend (after tax)</span><span class="tile-value" data-vkpi="spend">—</span><span class="field-hint"><span data-vkpi-note="spend">Avg per device</span> <span class="badge badge-secondary" data-mock-badge hidden>Mock prices</span></span></div>
   <div class="tile kpi"><span class="tile-label">Typical turnaround</span><span class="tile-value" data-vkpi="median_days">—</span><span class="field-hint" data-vkpi-note="median_days">Median days at the vendor</span></div>
 </section>
 
@@ -50,6 +51,17 @@
   </section>
 </div>
 
+<div class="dash-row vendor-row-2 mt-4">
+  <section class="card" aria-labelledby="vendor-spend-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-spend-title">Spend per month</h2><p class="card-description">After tax, by return month</p></div><span class="badge badge-secondary" data-mock-badge hidden>Mock prices</span></div>
+    <div class="card-content"><div data-chart="vendor-spend"></div></div>
+  </section>
+  <section class="card" aria-labelledby="vendor-price-title">
+    <div class="card-header"><div><h2 class="card-title" id="vendor-price-title">Average price by fault</h2><p class="card-description">After tax, per device</p></div><span class="badge badge-secondary" data-mock-badge hidden>Mock prices</span></div>
+    <div class="card-content"><div data-chart="vendor-price"></div></div>
+  </section>
+</div>
+
 <section class="card vendor-analytics-card mt-4" aria-labelledby="vendor-analytics-title">
   <div class="card-header"><div><p class="vendor-eyebrow">Service performance</p><h2 class="card-title" id="vendor-analytics-title">Compare vendors</h2></div></div>
   <div class="card-content" data-vendor-analytics aria-live="polite"></div>
@@ -60,5 +72,5 @@
   <div class="vendor-grid" data-vendor-grid aria-live="polite"></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/charts.js?v=2" defer></script>
-<script src="/static/js/maintenance_vendors.js?v=analytics-5" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/charts.js?v=3" defer></script>
+<script src="/static/js/maintenance_vendors.js?v=costs-2" defer></script>{% endblock %}

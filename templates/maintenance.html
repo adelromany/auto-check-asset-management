@@ -9,7 +9,7 @@
 </div>
 <div class="sr-only" aria-hidden="true">{% for stat in vendor_stats %}{{ stat.at_vendor }} here{% endfor %}{% for row in legacy_at_vendor %}{{ row.serial }} {{ row.maintenance.reference if row.maintenance else '' }}{% endfor %}</div>
 
-<section class="kpi-grid maint-kpis" aria-label="Maintenance totals" data-maint-dashboard data-late-days="{{ late_days }}">
+<section class="kpi-grid maint-kpis maint-kpis-5" aria-label="Maintenance totals" data-maint-dashboard data-late-days="{{ late_days }}">
   <a class="tile kpi" href="/maintenance/devices">
     <span class="tile-label">Needs maintenance</span>
     <span class="tile-value" data-kpi-value="with_it">{{ dashboard.needs.total }}</span>
@@ -29,6 +29,11 @@
     <span class="tile-label">Returned · 30 days</span>
     <span class="tile-value" data-kpi-value="returned30">—</span>
     <span class="spark" data-spark="returned" aria-hidden="true"></span>
+  </a>
+  <a class="tile kpi" href="/maintenance/vendors">
+    <span class="tile-label">Spend · 30 days</span>
+    <span class="tile-value" data-kpi-value="spend30">—</span>
+    <span class="field-hint">After tax <span class="badge badge-secondary" data-mock-badge hidden>Mock prices</span></span>
   </a>
 </section>
 
@@ -104,5 +109,5 @@
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/charts.js?v=2" defer></script>
-<script src="/static/js/maintenance_dashboard.js?v=charts-3" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/charts.js?v=3" defer></script>
+<script src="/static/js/maintenance_dashboard.js?v=costs-1" defer></script>{% endblock %}

@@ -69,14 +69,14 @@ def test_dashboard_and_handover_filter_have_only_outcomes(tmp_path: Path) -> Non
                 page.goto(base + "/", wait_until="networkidle")
                 assert page.locator("[data-kpi]").count() == 3
                 assert [" ".join(text.split()) for text in page.locator("[data-kpi]").all_text_contents()] == [
-                    "0 Ready labs",
+                    "0 Ready devices",
                     "0 Complete",
                     "0 Not complete",
                 ]
                 page.goto(base + "/handovers", wait_until="networkidle")
                 assert page.locator("#handover-outcome option").all_inner_texts() == [
                     "All",
-                    "Ready lab",
+                    "Ready device",
                     "Complete",
                     "Not complete",
                 ]

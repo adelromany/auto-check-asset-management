@@ -128,6 +128,8 @@ class MaintenanceCaseOut(BaseModel):
     days: int = 0
     reason: str | None = None
     fault: str | None = None
+    cost_after_tax: float | None = None
+    cost_is_mock: bool = False
     received_date: date | None = None
     sent_date: date | None = None
     returned_date: date | None = None

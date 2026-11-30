@@ -11,7 +11,7 @@
 
 <div class="case-topbar">
   <div class="case-chips">
-    {% if row.kind == 'handover' %}<span class="badge {% if row.outcome == 'complete' %}badge-success{% elif row.outcome == 'ready' %}badge-accent{% else %}badge-warning{% endif %}">{{ {'complete': 'Complete', 'ready': 'Ready lab'}.get(row.outcome, 'Not complete') }}</span>
+    {% if row.kind == 'handover' %}<span class="badge {% if row.outcome == 'complete' %}badge-success{% elif row.outcome == 'ready' %}badge-accent{% else %}badge-warning{% endif %}">{{ {'complete': 'Complete', 'ready': 'Ready device'}.get(row.outcome, 'Not complete') }}</span>
     {% if row.display_status == 'stalled' %}<span class="badge badge-secondary">Stale</span>{% endif %}
     {% elif row.status == 'completed' %}<span class="badge badge-success">Completed</span>
     {% elif row.status == 'cancelled' %}<span class="badge badge-secondary">Cancelled</span>

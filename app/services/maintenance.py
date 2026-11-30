@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +27,7 @@ from app.domain.errors import (
     MaintenanceReasonInvalid,
     SnipeItUnreachable,
 )
+from app.domain.maintenance_costs import after_tax, money
 from app.domain.maintenance_analytics import build_history, vendor_analytics
 from app.domain.maintenance_rules import (
     MaintenanceState,
@@ -407,17 +409,21 @@ class MaintenanceService:
         engineer_email: str,
         client: SnipeItClient,
         vendor_work: dict[uuid.UUID, str] | None = None,
+        cost_before_tax: dict[uuid.UUID, Decimal] | None = None,
     ) -> list[MaintenanceBatchResult]:
         if returned_date > date.today():
             raise MaintenanceReasonInvalid("Returned date cannot be in the future.")
         results: list[MaintenanceBatchResult] = []
         for case_id in case_ids:
             work = (vendor_work or {}).get(case_id)
+            price = (cost_before_tax or {}).get(case_id)
             # The return itself is all-or-nothing per device: a failure must
             # not leave a returned date (or vendor work) without the operation.
             try:
                 async with self._session.begin_nested():
-                    await self._record_return(case_id, returned_date, work, engineer_email)
+                    await self._record_return(
+                        case_id, returned_date, work, engineer_email, price
+                    )
             except HandoverError as exc:
                 results.append(
                     MaintenanceBatchResult(case_id=case_id, ok=False, returned=False, error=str(exc))
@@ -442,6 +448,7 @@ class MaintenanceService:
         returned_date: date,
         work: str | None,
         engineer_email: str,
+        price: Decimal | None = None,
     ) -> None:
         handover = await self._core.get(case_id, with_details=True)
         current_state = (
@@ -466,13 +473,20 @@ class MaintenanceService:
             handover.maintenance.returned_date = returned_date
             if work:
                 handover.maintenance.vendor_work = work
+            if price is not None:
+                handover.maintenance.cost_before_tax = money(price)
+                handover.maintenance.cost_after_tax = after_tax(price, config.MAINT_VAT_RATE)
+                handover.maintenance.cost_is_mock = False
             await self._session.flush()
         await self._core.record_operation(
             case_id,
             Operation.RETURNED,
             status=StageStatus.PASSED,
             reason=None,
-            detail={"vendor_work": work} if work else {},
+            detail={
+                **({"vendor_work": work} if work else {}),
+                **({"cost_before_tax": str(money(price))} if price is not None else {}),
+            },
             actor=engineer_email,
             input_checks=False,
         )

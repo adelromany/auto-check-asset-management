@@ -84,6 +84,13 @@
       return item.returned_date && new Date(item.returned_date) >= since;
     }).length;
     setKpi("returned30", returned30);
+    var spend = state.cases.filter(function (item) {
+      return item.returned_date && new Date(item.returned_date) >= since && item.cost_after_tax !== null && item.cost_after_tax !== undefined;
+    });
+    setKpi("spend30", spend.length ? charts.money(spend.reduce(function (sum, item) { return sum + item.cost_after_tax; }, 0)) : "—");
+    portal.$all("[data-mock-badge]").forEach(function (badge) {
+      badge.hidden = !spend.some(function (item) { return item.cost_is_mock; });
+    });
     var colors = analytics ? vendorColors(analytics.per_vendor.filter(function (v) { return v.id !== null; })) : {};
     charts.ring(host("maint-vendors"), countBy(atVendor, function (item) { return item.vendor || "No vendor"; }), {
       centerLabel: "At vendors", ariaLabel: "Devices at each vendor", emptyText: "Nothing at a vendor", colors: colors,

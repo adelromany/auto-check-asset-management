@@ -35,6 +35,19 @@
     return Number(value).toLocaleString();
   }
 
+  /** "EGP 2,350" (whole pounds; prices are rounded to 50 or shown to the pound). */
+  function money(value) {
+    if (value === null || value === undefined || isNaN(value)) return "—";
+    return "EGP " + Math.round(Number(value)).toLocaleString("en-US");
+  }
+
+  /** Short axis form of a money value: 1,200 -> "1.2k". */
+  function moneyShort(value) {
+    var n = Number(value) || 0;
+    if (Math.abs(n) >= 1000) return (Math.round(n / 100) / 10).toLocaleString("en-US") + "k";
+    return String(Math.round(n));
+  }
+
   function pct(part, whole) {
     if (!whole) return "0%";
     var value = (part * 100) / whole;
@@ -227,7 +240,8 @@
   /**
    * columns(host, {labels, series:[{name, values, color}], stacked, ariaLabel,
    *                tickLabel(label, i), title(label, i), height,
-   *                hitAttrs(label, i), legendAttrs(series)})
+   *                hitAttrs(label, i), legendAttrs(series),
+   *                format(value) for tooltips and legend, axisFormat(value) for the y axis})
    * hitAttrs / legendAttrs return attributes that make a column group or a
    * legend entry clickable (a button carrying those attributes).
    */
@@ -245,7 +259,12 @@
       host.textContent = "";
       var width = Math.max(280, host.clientWidth || 600);
       var height = spec.height || 220;
-      var left = 32, right = 8, top = 12, bottom = 26;
+      var axisFormat = spec.axisFormat || fmt;
+      var format = spec.format || fmt;
+      var nice0 = niceMax(max);
+      var widest = 1;
+      for (var k = 0; k <= nice0.ticks; k += 1) widest = Math.max(widest, String(axisFormat((nice0.max * k) / nice0.ticks)).length);
+      var left = Math.max(32, 14 + widest * 6), right = 8, top = 12, bottom = 26;
       var plotW = width - left - right, plotH = height - top - bottom;
       var nice = niceMax(max);
       var svg = svgEl("svg", {
@@ -258,7 +277,7 @@
         var y = top + plotH - (plotH * v) / nice.max;
         svg.appendChild(svgEl("line", { x1: left, y1: y, x2: width - right, y2: y, class: t === 0 ? "chart-baseline" : "chart-grid" }));
         var tick = svgEl("text", { x: left - 6, y: y + 3, class: "chart-axis", "text-anchor": "end" });
-        tick.textContent = fmt(v);
+        tick.textContent = axisFormat(v);
         svg.appendChild(tick);
       }
       var band = plotW / labels.length;
@@ -304,13 +323,13 @@
           hit.classList.add("chart-hit-link");
         }
         hit.setAttribute("aria-label", (spec.title ? spec.title(label, i) : label) + ": " + series.map(function (s) {
-          return s.name + " " + (s.values[i] || 0);
+          return s.name + " " + format(s.values[i] || 0);
         }).join(", "));
         bindTip(hit, spec.title ? spec.title(label, i) : label, function () {
           var rows = series.map(function (s, si) {
-            return { value: fmt(s.values[i] || 0), label: s.name, color: s.color || color(si, s.name) };
+            return { value: format(s.values[i] || 0), label: s.name, color: s.color || color(si, s.name) };
           });
-          if (stacked) rows.push({ value: fmt(totals[i]), label: "Total", color: "transparent" });
+          if (stacked) rows.push({ value: format(totals[i]), label: "Total", color: "transparent" });
           return rows;
         });
         hit.addEventListener("pointerenter", function () { hit.classList.add("is-active"); });
@@ -330,7 +349,7 @@
           var swatch = el("span", "chart-swatch");
           swatch.style.background = s.color || color(si, s.name);
           item.appendChild(swatch);
-          item.appendChild(document.createTextNode(s.name + " " + fmt(s.values.reduce(function (a, b) { return a + b; }, 0))));
+          item.appendChild(document.createTextNode(s.name + " " + format(s.values.reduce(function (a, b) { return a + b; }, 0))));
           legend.appendChild(item);
         });
         host.appendChild(legend);
@@ -392,6 +411,6 @@
 
   window.charts = {
     ring: ring, bars: bars, columns: columns, sparkline: sparkline,
-    color: color, fmt: fmt, pct: pct, empty: empty,
+    color: color, fmt: fmt, money: money, moneyShort: moneyShort, pct: pct, empty: empty,
   };
 })();

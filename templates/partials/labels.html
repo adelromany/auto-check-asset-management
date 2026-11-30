@@ -38,7 +38,7 @@
 
 {%- macro handover_status_label(status) -%}
 {%- if status == "completed" -%}Complete
-{%- elif status == "ready" -%}Ready lab
+{%- elif status == "ready" -%}Ready device
 {%- else -%}Not complete
 {%- endif -%}
 {%- endmacro -%}
@@ -46,7 +46,7 @@
 
 {%- macro handover_badge(status) -%}
 {%- if status == "completed" -%}<span class="badge badge-success">Complete</span>
-{%- elif status == "ready" -%}<span class="badge badge-accent">Ready lab</span>
+{%- elif status == "ready" -%}<span class="badge badge-accent">Ready device</span>
 {%- else -%}<span class="badge badge-warning">Not complete</span>
 {%- endif -%}
 {%- endmacro -%}

@@ -7,7 +7,7 @@
     <div class="case-chips">
       <span class="badge badge-secondary" data-case-company>{{ handover.device_company or '—' }}</span>
       <span class="badge badge-outline" data-case-model>{{ handover.device_model or '—' }}</span>
-      <span class="badge {% if outcome == 'complete' %}badge-success{% elif outcome == 'ready' %}badge-accent{% else %}badge-warning{% endif %}" data-case-outcome>{{ {'complete': 'Complete', 'ready': 'Ready lab', 'not_complete': 'Not complete'}.get(outcome, 'Not complete') }}</span>
+      <span class="badge {% if outcome == 'complete' %}badge-success{% elif outcome == 'ready' %}badge-accent{% else %}badge-warning{% endif %}" data-case-outcome>{{ {'complete': 'Complete', 'ready': 'Ready device', 'not_complete': 'Not complete'}.get(outcome, 'Not complete') }}</span>
       <span class="case-chips" data-header-warning></span>
     </div>
   </div>
@@ -17,8 +17,8 @@
   </div>
 </header>
 <div class="segmented case-mode-control" role="group" aria-label="Handover type">
-  <button type="button" class="btn btn-outline" data-case-mode="none" aria-pressed="{{ 'true' if handover.recipient_mode == 'none' else 'false' }}">▣ Lab only</button>
-  <button type="button" class="btn btn-outline" data-case-mode="snipeit" aria-pressed="{{ 'true' if handover.recipient_mode in (none, 'snipeit') else 'false' }}">👤 Lab + user</button>
+  <button type="button" class="btn btn-outline" data-case-mode="none" aria-pressed="{{ 'true' if handover.recipient_mode == 'none' else 'false' }}">▣ Device only</button>
+  <button type="button" class="btn btn-outline" data-case-mode="snipeit" aria-pressed="{{ 'true' if handover.recipient_mode in (none, 'snipeit') else 'false' }}">👤 Device + user</button>
   <button type="button" class="btn btn-outline" data-case-mode="pending_user" aria-pressed="{{ 'true' if handover.recipient_mode in ('pending_user', 'not_in_snipeit') else 'false' }}">◷ User not ready</button>
 </div>
 <div class="handover-panels">
@@ -111,7 +111,7 @@
       <span class="badge badge-warning hidden" data-form-hardware>No device report</span>
       <p class="field-error hidden" data-form-error></p>
       <div class="drop-zone" data-signed-paper>
-        <label for="signed-paper-file" class="btn btn-outline btn-sm">Choose signed scan</label>
+        <label for="signed-paper-file" class="btn btn-outline btn-sm">Upload scan</label>
         <input class="sr-only" type="file" id="signed-paper-file" accept=".pdf,.png,.jpeg,.jpg" data-signed-file>
         <span class="field-hint">PDF, PNG, JPEG</span>
         <span class="field-hint" aria-live="polite" data-paper-selected></span>

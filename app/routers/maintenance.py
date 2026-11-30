@@ -171,6 +171,7 @@ async def batch_receive(
             payload.case_ids,
             returned_date=payload.returned_date,
             vendor_work=payload.vendor_work,
+            cost_before_tax=payload.cost_before_tax,
             engineer_email=user["email"],
             client=client,
         )

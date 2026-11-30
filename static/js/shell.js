@@ -437,8 +437,8 @@
       modes.setAttribute("role", "group");
       modes.setAttribute("aria-label", "Handover type");
       [
-        { mode: "none", label: "Lab only", icon: "▣" },
-        { mode: "snipeit", label: "Lab + user", icon: "👤" },
+        { mode: "none", label: "Device only", icon: "▣" },
+        { mode: "snipeit", label: "Device + user", icon: "👤" },
         { mode: "pending_user", label: "User not ready", icon: "◷" },
       ].forEach(function (item) {
         var choice = portal.actionButton("", "btn btn-outline mode-choice");

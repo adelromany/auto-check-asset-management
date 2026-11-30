@@ -231,7 +231,7 @@ def test_handover_types_switch_panels_and_ready_lab(
         assert not page.locator("[data-recipient-panel]").is_visible()
         assert not page.locator("[data-waiting-user-panel]").is_visible()
         assert not page.locator("[data-handover-panel]").is_visible()
-        assert page.locator("[data-case-outcome]").inner_text() == "Ready lab"
+        assert page.locator("[data-case-outcome]").inner_text() == "Ready device"
         output = REPO_ROOT / "docs" / "review" / "v2" / "p2-case-lab.png"
         output.parent.mkdir(parents=True, exist_ok=True)
         if not output.exists():
@@ -762,7 +762,7 @@ def test_devices_list_states_filters_and_mobile_cards(headless_chrome, case_boar
 
     base, _, _ = case_board
     items = [
-        _device_item("SN-A", "lab", "Ready lab", 3),
+        _device_item("SN-A", "lab", "Ready device", 3),
         _device_item("SN-B", "user", "With Alice", 40, "Alice"),
     ]
     requests: list[str] = []
@@ -789,7 +789,7 @@ def test_devices_list_states_filters_and_mobile_cards(headless_chrome, case_boar
         last = page.locator(".dv-row").first.locator(".dv-last")
         assert last.inner_text() == "3 days ago"
         assert last.get_attribute("title")  # exact date on hover
-        assert page.locator('[data-place-kind="lab"]').inner_text() == "Ready lab"
+        assert page.locator('[data-place-kind="lab"]').inner_text() == "Ready device"
 
         # Place chip filters server side.
         page.locator('[data-place="user"]').click()
@@ -848,7 +848,7 @@ def test_device_detail_shows_live_state_and_snipeit_unavailable(headless_chrome,
             "date": "2026-11-20T10:00:00+00:00", "tag": "Handover", "headline": "Handed over to Alice",
             "facts": [{"label": "STATUS", "value": "Complete", "kind": "chip-ok"}], "case_url": "/handovers/x",
         }],
-        "summary": {"now": "Ready lab", "handovers": 1, "maintenance_count": 0, "maintenance_days": 0,
+        "summary": {"now": "Ready device", "handovers": 1, "maintenance_count": 0, "maintenance_days": 0,
                     "last_activity": "2026-11-20T10:00:00+00:00"},
     }
     lookup = {"fail": True}
@@ -866,7 +866,7 @@ def test_device_detail_shows_live_state_and_snipeit_unavailable(headless_chrome,
         page.goto(f"{base}/devices/SN-A", wait_until="networkidle")
         assert page.locator("h1").inner_text() == "SN-A"
         assert page.locator("[data-device-summary] .summary-fact").count() == 4
-        assert page.locator('[data-fact="now"] strong').inner_text() == "Ready lab"
+        assert page.locator('[data-fact="now"] strong').inner_text() == "Ready device"
         assert page.locator("[data-live-unavailable]").inner_text() == "Snipe-IT unavailable"
         assert page.locator(".history-date").first.inner_text().startswith("20 Nov 2026")
         assert page.locator(".milestone-title").inner_text() == "Handed over to Alice"

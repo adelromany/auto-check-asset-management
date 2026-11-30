@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from app.domain.catalog import Operation
+from app.domain.model_names import canonical_model
 from app.domain.handover_rules import (
     StageState,
     case_outcome,
@@ -151,6 +153,9 @@ class MaintenanceInfoOut(BaseModel):
     outcome_note: str | None = None
     vendor_work: str | None = None
     cost: str | None = None
+    cost_before_tax: float | None = None
+    cost_after_tax: float | None = None
+    cost_is_mock: bool = False
     warranty: str | None = None
 
     @model_validator(mode="before")
@@ -213,6 +218,9 @@ class MaintenanceInfoOut(BaseModel):
                 "outcome_note": getattr(data, "outcome_note", None),
                 "vendor_work": getattr(data, "vendor_work", None),
                 "cost": getattr(data, "cost", None),
+                "cost_before_tax": _as_float(getattr(data, "cost_before_tax", None)),
+                "cost_after_tax": _as_float(getattr(data, "cost_after_tax", None)),
+                "cost_is_mock": bool(getattr(data, "cost_is_mock", False)),
                 "warranty": getattr(data, "warranty", None),
             }
         return data
@@ -236,7 +244,13 @@ class MaintenanceUpdate(BaseModel):
     outcome_note: str | None = None
     vendor_work: str | None = None
     cost: str | None = None
+    # Price before tax in EGP; the after-tax value is computed on the server.
+    cost_before_tax: Decimal | None = Field(default=None, ge=0, le=1_000_000)
     warranty: str | None = None
+
+
+def _as_float(value: Any) -> float | None:
+    return None if value is None else float(value)
 
 
 def _value(item: Any, key: str) -> Any:
@@ -340,12 +354,18 @@ class HandoverSummary(BaseModel):
     device_company: str | None = None
     device_model: str | None = None
     device_category: str | None = None
+
+    @field_validator("device_model")
+    @classmethod
+    def _one_model_name(cls, value: str | None) -> str | None:
+        return (canonical_model(value) or None) if value else value
+
     snipeit_status_name: str | None = None
     device_holder_id: int | None = None
     device_holder_name: str | None = None
     recipient_mode: str | None = None
     mode: str = "snipeit"
-    kind_label: str = "Lab + user"
+    kind_label: str = "Device + user"
     required: list[str] = Field(default_factory=list)
     recipient_free_name: str | None = None
     recipient_free_email: str | None = None

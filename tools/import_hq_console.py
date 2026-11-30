@@ -12,7 +12,9 @@ importer instead (``--snipeit-csv``).
 Re-running is safe: every row carries ``ticket_ref = hqc:<table>:<id>`` and is
 skipped when that reference already exists. Model names come from
 ``tools/hq_console_models.csv`` (edit it, then re-run on an empty portal or
-use ``--remove`` first). ``--remove`` deletes only imported rows.
+use ``--update-models``). ``--update-models`` rewrites ``device_model`` of the
+already imported rows in place (vendor work typed since is kept).
+``--remove`` deletes only imported rows.
 """
 
 from __future__ import annotations
@@ -320,6 +322,35 @@ async def write_portal(plan: Plan, database_url: str) -> tuple[int, int]:
     return created, existing
 
 
+async def update_models(plan: Plan, database_url: str) -> tuple[int, int]:
+    """Re-apply the CSV model names to imported rows; returns (changed, unchanged)."""
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    engine = create_async_engine(database_url)
+    changed = unchanged = 0
+    try:
+        async with engine.begin() as connection:
+            for row in plan.rows:
+                found = (await connection.execute(
+                    text("SELECT id, device_model, device_category FROM handovers WHERE ticket_ref = :ref"),
+                    {"ref": row["ref"]},
+                )).first()
+                if found is None:
+                    continue
+                if found[1] == row["model"] and found[2] == row["category_name"]:
+                    unchanged += 1
+                    continue
+                await connection.execute(
+                    text("UPDATE handovers SET device_model = :model, device_category = :category WHERE id = :id"),
+                    {"model": row["model"], "category": row["category_name"], "id": found[0]},
+                )
+                changed += 1
+    finally:
+        await engine.dispose()
+    return changed, unchanged
+
+
 async def remove_imported(database_url: str) -> int:
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
@@ -328,7 +359,8 @@ async def remove_imported(database_url: str) -> int:
     try:
         async with engine.begin() as connection:
             ids = [r[0] for r in (await connection.execute(
-                text("SELECT id FROM handovers WHERE ticket_ref LIKE :tag"), {"tag": f"{SOURCE_TAG}:%"}
+                text("SELECT id FROM handovers WHERE ticket_ref LIKE :tag AND kind = 'maintenance'"),
+                {"tag": f"{SOURCE_TAG}:%"},
             )).all()]
             for table in ("handover_stages", "events", "documents", "agent_reports", "maintenance_info"):
                 for value in ids:
@@ -366,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--database-url", default=None, help="Portal DATABASE_URL (default: app config)")
     parser.add_argument("--dry-run", action="store_true", help="Only print what would be imported")
     parser.add_argument("--snipeit-csv", type=Path, help="Also write a Snipe-IT asset import CSV here")
+    parser.add_argument("--update-models", action="store_true",
+                        help="Re-read the model CSV and update device_model of imported rows in place")
     parser.add_argument("--remove", action="store_true", help="Delete previously imported rows")
     args = parser.parse_args(argv)
 
@@ -383,6 +417,12 @@ def main(argv: list[str] | None = None) -> int:
     report(plan)
     if args.snipeit_csv:
         print(f"Snipe-IT CSV: {write_snipeit_csv(plan, args.snipeit_csv)} devices -> {args.snipeit_csv}")
+    if args.update_models:
+        if args.dry_run:
+            return 0
+        changed, unchanged = asyncio.run(update_models(plan, url))
+        print(f"Updated {changed} imported cases ({unchanged} already had the right model).")
+        return 0
     if args.dry_run:
         return 0
     created, existing = asyncio.run(write_portal(plan, url))

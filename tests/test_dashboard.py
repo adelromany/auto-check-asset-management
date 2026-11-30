@@ -440,7 +440,7 @@ async def test_dashboard_page_renders_seeded_data(
     assert response.status_code == 200, response.text
     body = response.text
     assert "Handover" in body
-    assert "Ready labs" in body
+    assert "Ready devices" in body
     assert "Complete" in body
     assert "Not complete" in body
     for name in ("ready", "complete", "not_complete"):
@@ -461,7 +461,7 @@ async def test_dashboard_tiles_expose_outcome_filters(
 
     assert response.status_code == 200, response.text
     body = response.text
-    assert "Ready labs" in body
+    assert "Ready devices" in body
     assert "Not complete" in body
     for name in ("ready", "complete", "not_complete"):
         assert f'data-tile="{name}"' in body
@@ -488,7 +488,7 @@ async def test_handovers_page_renders_and_filters(
     assert 'name="outcome"' in body
     assert 'name="q"' in body
     assert '<option value="">All</option>' in body
-    for label in ("Ready lab", "Complete", "Not complete"):
+    for label in ("Ready device", "Complete", "Not complete"):
         assert f">{label}</option>" in body
     assert "Not complete yet</option>" not in body
 

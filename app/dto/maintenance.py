@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.domain.maintenance_costs import MAX_PRICE
 
 
 class MaintenanceCaseCreate(BaseModel):
@@ -54,6 +57,16 @@ class MaintenanceBatchReceive(BaseModel):
     returned_date: date
     # What the vendor did, per device in the batch (optional, keyed by case id).
     vendor_work: dict[uuid.UUID, str] = Field(default_factory=dict)
+    # Optional price before tax (EGP) per device, keyed by case id.
+    cost_before_tax: dict[uuid.UUID, Decimal] = Field(default_factory=dict)
+
+    @field_validator("cost_before_tax")
+    @classmethod
+    def _check_prices(cls, value: dict[uuid.UUID, Decimal]) -> dict[uuid.UUID, Decimal]:
+        for price in value.values():
+            if price < 0 or price > MAX_PRICE:
+                raise ValueError("price must be between 0 and 1,000,000")
+        return value
 
     @field_validator("vendor_work")
     @classmethod
@@ -215,6 +228,26 @@ class VendorComparisonRow(TurnaroundStats):
     overdue_now: int
     top_fault: str | None = None
     top_model: str | None = None
+    spend_after_tax: float = 0
+    avg_after_tax: float | None = None
+
+
+class CostGroup(BaseModel):
+    name: str
+    total: float
+    avg: float
+
+
+class CostSummary(BaseModel):
+    total_before_tax: float = 0
+    total_after_tax: float = 0
+    avg_after_tax_per_device: float | None = None
+    priced_devices: int = 0
+    has_mock: bool = False
+    monthly_after_tax: list[float] = Field(default_factory=list)
+    by_vendor: list[CostGroup] = Field(default_factory=list)
+    by_fault: list[CostGroup] = Field(default_factory=list)
+    by_model: list[CostGroup] = Field(default_factory=list)
 
 
 class VendorAnalytics(BaseModel):
@@ -227,3 +260,4 @@ class VendorAnalytics(BaseModel):
     models: list[NamedCount]
     faults: list[NamedCount]
     per_vendor: list[VendorComparisonRow]
+    costs: CostSummary = Field(default_factory=CostSummary)

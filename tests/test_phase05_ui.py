@@ -9,8 +9,8 @@ def test_new_handover_drawer_requires_a_type_and_posts_on_start() -> None:
     script = (ROOT / "static" / "js" / "shell.js").read_text(encoding="utf-8")
     assert 'portal.formActions(isMaintenance ? "Register" : "Start")' in script
     assert script.count('data-new-mode", item.mode') == 1
-    assert 'mode: "none", label: "Lab only"' in script
-    assert 'mode: "snipeit", label: "Lab + user"' in script
+    assert 'mode: "none", label: "Device only"' in script
+    assert 'mode: "snipeit", label: "Device + user"' in script
     assert 'mode: "pending_user", label: "User not ready"' in script
     assert "actions.__primary.disabled = true" in script
     assert "payload.mode = selectedMode" in script

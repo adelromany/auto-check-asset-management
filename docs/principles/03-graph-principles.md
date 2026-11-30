@@ -46,7 +46,9 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/domain/company_rules.py | domain | pure company normalization and recipient-company conflict rules |
 | module | app/domain/form_fill.py | domain | pure Word template engineer-placeholder replacement |
 | module | app/domain/maintenance_rules.py | domain | pure maintenance state derivation, turnaround days and due dates |
-| module | app/domain/maintenance_analytics.py | domain | pure maintenance history by day and per-vendor analytics (monthly volume, models, faults, turnaround) |
+| module | app/domain/maintenance_analytics.py | domain | pure maintenance history by day and per-vendor analytics (monthly volume, models, faults, turnaround, spend) |
+| module | app/domain/maintenance_costs.py | domain | pure VAT arithmetic for maintenance prices (EGP, 2 decimals) |
+| module | app/domain/model_names.py | domain | pure canonical model name (Snipe-IT style, no maker word) |
   | module | app/domain/software_rules.py | domain | pure hardware, required software and activation evaluators |
 | module | app/domain/errors.py | domain | typed handover workflow exceptions |
 | module | app/domain/redaction.py | domain | strip windows_activation.partial_key before storage |
@@ -224,7 +226,9 @@ The project graph is a map of what depends on what, so any change can be assesse
 | asset | static/js/maintenance_dashboard.js | maintenance.html | maintenance KPIs and charts (monthly sent/returned, at vendors, open by model/fault/company) |
 | asset | static/js/maintenance_devices.js | maintenance_devices.html | device intake, filters, batch send/receive with per-device vendor work, History tab by day |
 | asset | static/js/maintenance_vendors.js | maintenance_vendors.html | vendor filter chips, analytics charts, comparison table and directory |
-| asset | tools/import_hq_console.py | CLI | one-off import of the old HQ Console maintenance SQLite (normalised models/faults) |
+| asset | tools/import_hq_console.py | CLI | one-off import of the old HQ Console maintenance SQLite (normalised models/faults); `--update-models` renames imported rows in place |
+| asset | tools/import_hq_console_deliveries.py | CLI | one-off import of the old HQ Console deliveries as completed handovers (`hqc:delivery:<id>`) |
+| asset | tools/seed_mock_costs.py | CLI | deterministic mock maintenance prices (EGP) flagged `cost_is_mock`; `--remove` clears only mock rows |
 | asset | static/js/maintenance_case.js | maintenance_case.html | compact maintenance case actions |
 | asset | static/js/sync.js | sync.html, case.html | device-check flow and copy feedback |
 | asset | static/js/case.js | case.html | operation drawers, cancel, sync, maintenance |

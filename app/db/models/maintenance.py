@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -18,9 +19,11 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     Uuid,
+    false,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -118,6 +121,11 @@ class MaintenanceInfo(Base):
     outcome_note: Mapped[str | None] = mapped_column(Text)
     vendor_work: Mapped[str | None] = mapped_column(Text)
     cost: Mapped[str | None] = mapped_column(String(100))
+    cost_before_tax: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    cost_after_tax: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    cost_is_mock: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     warranty: Mapped[str | None] = mapped_column(String(40))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

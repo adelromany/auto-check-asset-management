@@ -51,7 +51,7 @@ def test_none_recipient_with_device_checks_is_ready() -> None:
 
 @pytest.mark.parametrize(
     ("mode", "label", "required_count"),
-    [("none", "Lab only", 3), ("snipeit", "Lab + user", 9), ("pending_user", "User not ready", 9)],
+    [("none", "Device only", 3), ("snipeit", "Device + user", 9), ("pending_user", "User not ready", 9)],
 )
 def test_handover_type_requirements(mode: str, label: str, required_count: int) -> None:
     assert kind_label(mode) == label

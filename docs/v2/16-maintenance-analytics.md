@@ -34,6 +34,9 @@ Run on the server, from the project folder, with the portal's `.env` in place. T
 - Model names come from `tools/hq_console_models.csv` (raw name or Mac A-number → one model name). Edit it and re-import (`--remove` first) to change a name. Please check the Mac rows: they were mapped from the A-number.
 - Faults are mapped to the governed categories (مفصلة / تقفيل / housing → Hinge / body, Fan → Overheating, …); the original text is kept and shown.
 - A serial with two open visits keeps only the newest one open (the older one is reported as skipped).
+- After editing the model CSV, `python tools/import_hq_console.py --source "...\hq-console.db" --update-models` renames the already imported rows in place (no delete, vendor work typed since is kept). Model names carry no maker word ("Latitude 5440"), like Snipe-IT (D-89).
+- Old deliveries become completed handovers: `python tools/import_hq_console_deliveries.py --source "...\hq-console.db" --dry-run`, then without `--dry-run`; `--remove` deletes only them (D-90).
+- Mock prices for the spend charts: `python tools/seed_mock_costs.py` (dry run), `--apply`, `--remove` (clears only `cost_is_mock` rows). Real prices are typed when a device is received from the vendor (D-91).
 - Imported cases have no Snipe-IT link, so "Set Maintenance" / "Ready to deploy" will fail on them until the device exists in Snipe-IT.
 
 ## Verified

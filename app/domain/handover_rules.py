@@ -94,9 +94,9 @@ def required_operations(recipient_mode: str | None) -> tuple[Operation, ...]:
 
 def kind_label(recipient_mode: str | None) -> str:
     return {
-        "none": "Lab only",
+        "none": "Device only",
         "pending_user": "User not ready",
-    }.get(_mode(recipient_mode), "Lab + user")
+    }.get(_mode(recipient_mode), "Device + user")
 
 
 def case_outcome(

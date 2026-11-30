@@ -111,13 +111,13 @@ async def test_create_returns_a_summary_with_device_status_prepassed(
     assert body["closed_at"] is None
     assert "stages" not in body
     assert body["mode"] == "snipeit"
-    assert body["kind_label"] == "Lab + user"
+    assert body["kind_label"] == "Device + user"
     assert len(body["required"]) == 9
 
 
 @pytest.mark.parametrize(
     ("mode", "label", "required_count"),
-    [("none", "Lab only", 3), ("snipeit", "Lab + user", 9), ("pending_user", "User not ready", 9)],
+    [("none", "Device only", 3), ("snipeit", "Device + user", 9), ("pending_user", "User not ready", 9)],
 )
 async def test_create_accepts_handover_type(
     api: ApiHarness, mode: str, label: str, required_count: int

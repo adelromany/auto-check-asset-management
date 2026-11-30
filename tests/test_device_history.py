@@ -83,7 +83,7 @@ def test_device_place_kinds() -> None:
     assert device_place(repair) == ("Needs maintenance", "maintenance")
     assert device_place(at_vendor) == ("At vendor FixTech", "maintenance")
     assert device_place(cancelled) == ("Unknown", "unknown")
-    assert device_place(ready) == ("Ready lab", "lab")
+    assert device_place(ready) == ("Ready device", "lab")
 
 
 async def test_device_list_filters_sorts_and_reports_filter_data(api: ApiHarness) -> None:

@@ -104,6 +104,51 @@
     });
   });
 
+  var editPrice = portal.$("[data-edit-price]");
+  if (editPrice) editPrice.addEventListener("click", function () {
+    var shown = portal.$("[data-case-price]");
+    var rate = Number(editPrice.parentNode.getAttribute("data-vat-rate") || 0.14);
+    var current = shown.getAttribute("data-value");
+    var drawer = portal.drawerForm("Price", {});
+    var form = drawer.__form;
+    var price = portal.textInput("cost_before_tax", "", { type: "number", value: current || "" });
+    price.min = "0"; price.max = "1000000"; price.step = "0.01"; price.inputMode = "decimal";
+    form.appendChild(portal.field("Price before tax (EGP)", price));
+    var after = portal.el("p", "field-hint", "");
+    after.setAttribute("aria-live", "polite");
+    function showAfter() {
+      var value = parseFloat(price.value);
+      after.textContent = isNaN(value) ? "After tax: —" : "After tax: EGP " + (Math.round(value * (1 + rate) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    price.addEventListener("input", showAfter);
+    showAfter();
+    form.appendChild(after);
+    var error = portal.el("p", "field-error", "");
+    error.setAttribute("aria-live", "polite");
+    form.appendChild(error);
+    var actions = portal.formActions("Save");
+    form.appendChild(actions);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var value = price.value.trim() === "" ? null : Number(price.value);
+      if (value !== null && (isNaN(value) || value < 0 || value > 1000000)) { error.textContent = "Enter a price between 0 and 1,000,000."; return; }
+      portal.setBusy(actions, true);
+      portal.apiJson(base + "/maintenance", { method: "POST", body: JSON.stringify({ cost_before_tax: value }) })
+        .then(function (detail) {
+          var info = detail.maintenance || {};
+          var has = info.cost_before_tax !== null && info.cost_before_tax !== undefined;
+          function two(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+          shown.textContent = has ? "EGP " + two(info.cost_before_tax) + " before tax · EGP " + two(info.cost_after_tax) + " after tax" : "Not recorded";
+          if (has) shown.setAttribute("data-value", String(info.cost_before_tax)); else shown.removeAttribute("data-value");
+          portal.$("[data-case-price-mock]").hidden = !info.cost_is_mock;
+          editPrice.textContent = has ? "Edit" : "Add";
+          portal.closeDrawer();
+          portal.toast("Price saved.", "success");
+        })
+        .catch(function (err) { error.textContent = err.message; portal.setBusy(actions, false); });
+    });
+  });
+
   portal.request(base).then(renderActions).catch(function (error) {
     portal.$("[data-maint-result]").textContent = error.message;
   });

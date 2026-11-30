@@ -11,7 +11,7 @@ The UI is server-rendered Jinja + vanilla JS, styled by Tailwind v4 with the sha
 - UIX-19 The theme bootstrap is `static/js/theme-init.js`, loaded synchronously in `<head>`; it must stay external so the CSP can remain inline-free. The toggle itself remains `static/js/theme.js`.
 
 ## Vocabulary
-- UIX-06 Use Snipe-IT words on screen: Checkout / Check in. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right. Maintenance glossary (D-86): states Needs maintenance / At vendor / Returned; the fault field is "Fault"; batch actions are "Send to vendor" / "Receive from vendor".
+- UIX-06 Use Snipe-IT words on screen: Checkout / Check in. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right. Maintenance glossary (D-86): states Needs maintenance / At vendor / Returned; the fault field is "Fault"; batch actions are "Send to vendor" / "Receive from vendor". Handover types are "Device only / Device + user / User not ready" and the ready outcome is "Ready device" (D-89).
 
 ## Hierarchy and flow
 - UIX-07 Each screen has one primary action, visually distinct from secondary ones.

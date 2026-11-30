@@ -15,7 +15,7 @@
 
   var FILTER_TITLES = {
     attention: "Needs attention",
-    ready: "Ready labs",
+    ready: "Ready devices",
     complete: "Complete",
     not_complete: "Not complete",
     missing: "Missing part",
@@ -52,7 +52,7 @@
     row.appendChild(portal.el("span", "handover-model", item.device_model || "—"));
     row.appendChild(badge(item.device_company || "—", "badge badge-secondary"));
     var states = portal.el("span", "case-chips");
-    var outcomeText = item.outcome === "complete" ? "Complete" : item.outcome === "ready" ? "Ready lab" : "Not complete";
+    var outcomeText = item.outcome === "complete" ? "Complete" : item.outcome === "ready" ? "Ready device" : "Not complete";
     var outcomeClass = item.outcome === "complete" ? "badge badge-success" : item.outcome === "ready" ? "badge badge-accent" : "badge badge-warning";
     states.appendChild(badge(outcomeText, outcomeClass));
     if (["pending_user", "not_in_snipeit"].indexOf(item.recipient_mode) >= 0) {
@@ -193,8 +193,8 @@
     if (window.charts) {
       window.charts.ring(host, rows.map(function (row) { return { name: row.company, count: row.ready }; }), {
         centerLabel: "Ready",
-        ariaLabel: "Ready labs by company",
-        emptyText: "No ready labs",
+        ariaLabel: "Ready devices by company",
+        emptyText: "No ready devices",
         legendAttrs: function (item) { return { "data-filter": "ready", "data-company-filter": item.name }; },
       });
     }

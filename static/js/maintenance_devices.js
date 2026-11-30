@@ -440,8 +440,10 @@
     var form = drawer.__form;
     var day = portal.textInput("returned_date", "", { type: "date", value: today(), required: true });
     form.appendChild(portal.field("Return date", day));
-    form.appendChild(node("p", "field-hint", "Write what the vendor did to each device. You can leave it empty and add it later from the device page."));
+    form.appendChild(node("p", "field-hint", "Write what the vendor did and the price before tax for each device. Both are optional and can be added later from the device page."));
     var works = {};
+    var prices = {};
+    var vatRate = Number((portal.$("[data-vat-rate]") || document.body).getAttribute("data-vat-rate") || 0.14);
     var list = node("div", "maint-receive-list");
     ids.forEach(function (id) {
       var item = state.items.find(function (candidate) { return candidate.case_id === id; }) || { serial: id };
@@ -458,6 +460,23 @@
       work.setAttribute("aria-label", "What the vendor did to " + item.serial);
       works[id] = work;
       row.appendChild(work);
+      var priceRow = node("div", "maint-receive-price");
+      var price = node("input", "input");
+      price.type = "number"; price.name = "cost_before_tax_" + id;
+      price.min = "0"; price.max = "1000000"; price.step = "0.01"; price.inputMode = "decimal";
+      price.setAttribute("aria-label", "Price before tax (EGP) for " + item.serial);
+      var priceLabel = node("label", "field-hint", "Price before tax (EGP)");
+      var afterTax = node("span", "field-hint mono", "After tax —");
+      afterTax.setAttribute("aria-live", "polite");
+      price.addEventListener("input", function () {
+        var value = parseFloat(price.value);
+        afterTax.textContent = isNaN(value) ? "After tax —" : "After tax EGP " + (Math.round(value * (1 + vatRate) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      });
+      priceRow.appendChild(priceLabel);
+      priceRow.appendChild(price);
+      priceRow.appendChild(afterTax);
+      prices[id] = price;
+      row.appendChild(priceRow);
       list.appendChild(row);
     });
     form.appendChild(list);
@@ -467,7 +486,16 @@
       portal.setBusy(actions, true);
       var payloadWork = {};
       Object.keys(works).forEach(function (id) { var value = works[id].value.trim(); if (value) payloadWork[id] = value; });
-      portal.apiJson("/api/maintenance/batches/receive", { method: "POST", body: JSON.stringify({ case_ids: ids, returned_date: day.value, vendor_work: payloadWork }) })
+      var payloadPrice = {};
+      var invalid = false;
+      Object.keys(prices).forEach(function (id) {
+        var raw = prices[id].value.trim();
+        if (!raw) return;
+        var value = Number(raw);
+        if (isNaN(value) || value < 0 || value > 1000000) invalid = true; else payloadPrice[id] = value;
+      });
+      if (invalid) { portal.toast("Prices must be between 0 and 1,000,000.", "error"); portal.setBusy(actions, false); return; }
+      portal.apiJson("/api/maintenance/batches/receive", { method: "POST", body: JSON.stringify({ case_ids: ids, returned_date: day.value, vendor_work: payloadWork, cost_before_tax: payloadPrice }) })
         .then(function (results) {
           (results || []).forEach(function (res) { if (res.ok) delete state.selected.at_vendor[res.case_id]; });
           state.history = null; showBatchResults("Receive", results, ids, "receive"); return loadCases();

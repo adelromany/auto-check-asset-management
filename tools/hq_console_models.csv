@@ -1,23 +1,47 @@
 raw,model,manufacturer,category
-Dell Latitude 3420,Dell Latitude 3420,Dell,Laptop
-Latitude 3420,Dell Latitude 3420,Dell,Laptop
-Latitude 3520,Dell Latitude 3520,Dell,Laptop
-Latitude 3520 Core i7,Dell Latitude 3520,Dell,Laptop
-Dell latitude 5440,Dell Latitude 5440,Dell,Laptop
-Latitude 5440,Dell Latitude 5440,Dell,Laptop
-Latitude 5450,Dell Latitude 5450,Dell,Laptop
+Dell Latitude 3420,Latitude 3420,Dell,Laptop
+Latitude 3420,Latitude 3420,Dell,Laptop
+Latitude 3520,Latitude 3520,Dell,Laptop
+Latitude 3520 Core i7,Latitude 3520,Dell,Laptop
+Latitude 3520 I7,Latitude 3520,Dell,Laptop
+Dell latitude 5440,Latitude 5440,Dell,Laptop
+Latitude 5440,Latitude 5440,Dell,Laptop
+Latitude 5450,Latitude 5450,Dell,Laptop
+Latitude 5500,Latitude 5500,Dell,Laptop
+Latitude 3590,Latitude 3590,Dell,Laptop
+Latitude 5590,Latitude 5590,Dell,Laptop
+Latitude 5430,Latitude 5430,Dell,Laptop
+Dell 5430,Latitude 5430,Dell,Laptop
+Dell G515 5590,Dell G5 15 5590,Dell,Laptop
+Dell Pro 14,Dell Pro 14,Dell,Laptop
 Dell Pro 14 U5,Dell Pro 14,Dell,Laptop
 Dell Pro 14 U7,Dell Pro 14,Dell,Laptop
-HP EliteBook 830G8,HP EliteBook 830 G8,HP,Laptop
-HP ZBOOK FIREFLY 15 G7,HP ZBook Firefly 15 G7,HP,Laptop
-ZBook Firefly 15 G7,HP ZBook Firefly 15 G7,HP,Laptop
-ZBook Firefly 14 G7,HP ZBook Firefly 14 G7,HP,Laptop
-ThinkPad E14 Gen 7 255H,Lenovo ThinkPad E14 Gen 7,Lenovo,Laptop
+HP EliteBook 830G8,EliteBook 830 G8,HP,Laptop
+HP ZBOOK FIREFLY 15 G7,ZBook Firefly 15 G7,HP,Laptop
+ZBook Firefly 15 G7,ZBook Firefly 15 G7,HP,Laptop
+ZBook Firefly 14 G7,ZBook Firefly 14 G7,HP,Laptop
+HP ZBook Firefly 14 G7,ZBook Firefly 14 G7,HP,Laptop
+Probook 450 G7,ProBook 450 G7,HP,Laptop
+HP Probook 450 G4,ProBook 450 G4,HP,Laptop
+ThinkPad E14 Gen 7 255H,ThinkPad E14 Gen 7,Lenovo,Laptop
+ThinkPad E14 Gen 6 155H,ThinkPad E14 Gen 6,Lenovo,Laptop
+ThinkPad E16 Gen3 U5-210H,ThinkPad E16 Gen 3,Lenovo,Laptop
+IdeaPad,IdeaPad,Lenovo,Laptop
+ASUS ProArt,ASUS ProArt,ASUS,Laptop
+ASUS Gaming NOTEBOOK GZ302EA-RU016W,ASUS Gaming GZ302EA,ASUS,Laptop
 A2337,MacBook Air 13 M1 (A2337),Apple,Laptop
+MacBook Air M1,MacBook Air 13 M1 (A2337),Apple,Laptop
+"Macbook Air M3 13.6""",MacBook Air 13 M3,Apple,Laptop
 A1990,MacBook Pro 15 Intel (A1990),Apple,Laptop
+MacBook Pro 15Inch Intel Core I7,MacBook Pro 15 Intel (A1990),Apple,Laptop
+Mac Pro I7,MacBook Pro 15 Intel (A1990),Apple,Laptop
 A2442,MacBook Pro 14 M1 Pro (A2442),Apple,Laptop
 A2779,MacBook Pro 14 M2 Pro (A2779),Apple,Laptop
 A2992,MacBook Pro 14 M3 Pro (A2992),Apple,Laptop
 A3401,MacBook Pro 14 M4 Pro (A3401),Apple,Laptop
+"Macbook Pro M4 Pro 14""",MacBook Pro 14 M4 Pro (A3401),Apple,Laptop
 MacBook Pro M1,MacBook Pro M1,Apple,Laptop
-"Macbook Pro M3 Pro 14""","MacBook Pro 14 M3 Pro (A2992)",Apple,Laptop
+"Macbook Pro M3 Pro 14""",MacBook Pro 14 M3 Pro (A2992),Apple,Laptop
+iPhone 11,iPhone 11,Apple,Phone
+IPHONE 15,iPhone 15,Apple,Phone
+Kisonli-Speakers,Kisonli Speakers,Kisonli,Accessory

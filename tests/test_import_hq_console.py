@@ -28,9 +28,9 @@ def test_fault_text_maps_to_the_earliest_governed_category() -> None:
 
 def test_models_written_differently_become_one_name() -> None:
     mapping = load_model_map()
-    assert normalise_model("Dell latitude 5440", None, mapping)[0] == "Dell Latitude 5440"
-    assert normalise_model("Latitude 5440", None, mapping)[0] == "Dell Latitude 5440"
-    assert normalise_model("HP ZBOOK FIREFLY 15 G7", None, mapping)[0] == "HP ZBook Firefly 15 G7"
+    assert normalise_model("Dell latitude 5440", None, mapping)[0] == "Latitude 5440"
+    assert normalise_model("Latitude 5440", None, mapping)[0] == "Latitude 5440"
+    assert normalise_model("HP ZBOOK FIREFLY 15 G7", None, mapping)[0] == "ZBook Firefly 15 G7"
     # Mac rows are matched by their A-number first.
     assert normalise_model("Mac Pro M1", "A2442", mapping)[0] == "MacBook Pro 14 M1 Pro (A2442)"
     name, entry = normalise_model("Brand  New   Laptop", None, mapping)
@@ -68,7 +68,7 @@ def test_plan_keeps_one_open_visit_per_serial(tmp_path: Path) -> None:
     by_ref = {row["ref"]: row for row in plan.rows}
     assert by_ref["hqc:win:1"]["state"] == "returned"
     assert by_ref["hqc:win:2"]["state"] == "at_vendor"
-    assert by_ref["hqc:win:2"]["model"] == "Dell Latitude 3520"
+    assert by_ref["hqc:win:2"]["model"] == "Latitude 3520"
     # BBB has two open visits; only the newest one is imported.
     assert "hqc:win:4" in by_ref and "hqc:win:3" not in by_ref
     assert any("hqc:win:3" in line for line in plan.skipped)
@@ -83,4 +83,31 @@ def test_snipeit_csv_has_one_line_per_serial(tmp_path: Path) -> None:
     assert write_snipeit_csv(plan, target) == 3
     lines = target.read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("Serial Number,Item Name,Model Name")
-    assert any(line.startswith("AAA,Dell Latitude 3520") and line.endswith("Maintenance") for line in lines)
+    assert any(line.startswith("AAA,Latitude 3520") and line.endswith("Maintenance") for line in lines)
+
+
+def test_update_models_rewrites_imported_rows_in_place(tmp_path: Path) -> None:
+    import asyncio
+    import uuid
+
+    from sqlalchemy import create_engine, text
+
+    from tools.import_hq_console import update_models, write_portal
+
+    plan = build_plan(read_source(_source(tmp_path)), load_model_map())
+    url = f"sqlite+aiosqlite:///{tmp_path / 'portal.db'}"
+    sync = create_engine(f"sqlite:///{tmp_path / 'portal.db'}")
+    from app.db.base import Base
+    import app.db.models  # noqa: F401
+
+    Base.metadata.create_all(sync)
+    asyncio.run(write_portal(plan, url))
+    with sync.begin() as connection:
+        connection.execute(text("UPDATE handovers SET device_model = 'Dell Latitude 3520' WHERE ticket_ref = 'hqc:win:1'"))
+        connection.execute(text("UPDATE maintenance_info SET vendor_work = 'typed later' WHERE 1=1"))
+    changed, _ = asyncio.run(update_models(plan, url))
+    assert changed == 1
+    with sync.begin() as connection:
+        assert connection.execute(text("SELECT device_model FROM handovers WHERE ticket_ref='hqc:win:1'")).scalar() == "Latitude 3520"
+        assert connection.execute(text("SELECT count(*) FROM maintenance_info WHERE vendor_work='typed later'")).scalar() == 4
+    assert asyncio.run(update_models(plan, url)) == (0, 4)

@@ -31,6 +31,7 @@ from app import config
 from app.dependencies import current_user, get_session
 from app.domain.catalog import CaseKind, Operation, OPERATION_TITLES, lanes_for
 from app.domain.errors import HandoverNotFound
+from app.domain.model_names import canonical_model
 from app.domain.handover_rules import (
     StageState,
     case_outcome,
@@ -160,7 +161,7 @@ def _row_context(handover) -> dict:
         "kind": handover.kind or CaseKind.HANDOVER.value,
         "serial": handover.device_serial,
         "ticket_ref": handover.ticket_ref,
-        "model": handover.device_model or "",
+        "model": canonical_model(handover.device_model),
         "company": handover.device_company or "",
         "engineer_name": handover.engineer_name or handover.engineer_email,
         "recipient": (
@@ -613,7 +614,7 @@ async def maintenance_devices_page(
         return redirect
     rows = await _list_rows(session, kind=CaseKind.MAINTENANCE.value)
     ctx = _common_ctx(request, "Devices", "maintenance_devices")
-    ctx.update(rows=rows)
+    ctx.update(rows=rows, vat_rate=float(config.MAINT_VAT_RATE))
     return templates.TemplateResponse(request=request, name="maintenance_devices.html", context=ctx)
 
 
@@ -748,6 +749,7 @@ async def _case_response(request: Request, view, nav: str, session: AsyncSession
         categories=categories,
         event_total=len(view.events),
         stall_hours=config.STALL_HOURS,
+        vat_rate=float(config.MAINT_VAT_RATE),
         OPERATION_TITLES=OPERATION_TITLES,
     )
     template = "handover_case.html" if nav == "handovers" else "maintenance_case.html"

@@ -26,6 +26,9 @@
       {% if row.maintenance_state == 'returned' %}
       <div class="fact maint-fact-wide"><dt>Vendor work</dt><dd><span data-vendor-work>{{ maintenance.vendor_work if maintenance and maintenance.vendor_work else 'Not recorded' }}</span>
         <button type="button" class="btn btn-ghost btn-sm" data-edit-vendor-work>{{ 'Edit' if maintenance and maintenance.vendor_work else 'Add' }}</button></dd></div>
+      <div class="fact maint-fact-wide"><dt>Price</dt><dd data-vat-rate="{{ vat_rate }}"><span data-case-price class="mono"{% if maintenance and maintenance.cost_before_tax is not none %} data-value="{{ maintenance.cost_before_tax }}"{% endif %}>{% if maintenance and maintenance.cost_before_tax is not none %}EGP {{ '{:,.2f}'.format(maintenance.cost_before_tax) }} before tax · EGP {{ '{:,.2f}'.format(maintenance.cost_after_tax) }} after tax{% else %}Not recorded{% endif %}</span>
+        <span class="badge badge-secondary" data-case-price-mock {% if not (maintenance and maintenance.cost_is_mock) %}hidden{% endif %}>Mock price</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-edit-price>{{ 'Edit' if maintenance and maintenance.cost_before_tax is not none else 'Add' }}</button></dd></div>
       {% endif %}
     </dl>
 
@@ -64,4 +67,4 @@
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/js/maintenance_case.js?v=vendor-work-1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/maintenance_case.js?v=price-1" defer></script>{% endblock %}

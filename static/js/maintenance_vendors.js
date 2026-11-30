@@ -72,6 +72,10 @@
     setKpi("returned", charts.fmt(t.returned), t.sent ? charts.pct(t.returned, t.sent) + " of sent" : "Back from the vendor");
     setKpi("at_vendor_now", charts.fmt(t.at_vendor_now));
     setKpi("overdue_now", charts.fmt(t.overdue_now));
+    var c = data.costs || {};
+    setKpi("spend", c.priced_devices ? charts.fmt(Math.round(c.total_after_tax)) : "—",
+      c.priced_devices ? "EGP · avg per device " + charts.fmt(Math.round(c.avg_after_tax_per_device)) : "No prices yet");
+    portal.$all("[data-mock-badge]").forEach(function (badge) { badge.hidden = !c.has_mock; });
     setKpi("median_days", days(t.median_days), t.median_days == null ? "No returns yet" :
       "Average " + days(t.avg_days) + " · 9 in 10 within " + days(t.p90_days));
   }
@@ -92,6 +96,18 @@
       centerLabel: "Devices", ariaLabel: "Models sent", emptyText: "Nothing sent yet",
     });
     charts.bars(portal.$('[data-chart="vendor-faults"]'), data.faults, { showShare: true, emptyText: "Nothing sent yet" });
+    var costs = data.costs || {};
+    charts.columns(portal.$('[data-chart="vendor-spend"]'), {
+      labels: data.months,
+      series: [{ name: "Spend (after tax)", values: costs.monthly_after_tax || [], color: "var(--chart-single)" }],
+      ariaLabel: "Spend per month, after tax", height: 220, tickLabel: monthLabel, title: monthTitle,
+      format: charts.money, axisFormat: charts.moneyShort, emptyText: "No prices recorded in this period",
+    });
+    charts.bars(portal.$('[data-chart="vendor-price"]'), (costs.by_fault || []).map(function (item) {
+      return { name: item.name, count: item.avg, total: item.total };
+    }).sort(function (a, b) { return b.count - a.count; }), {
+      valueText: function (item) { return charts.money(item.count); }, emptyText: "No prices recorded in this period",
+    });
     charts.columns(portal.$('[data-chart="vendor-turnaround"]'), {
       labels: data.turnaround.map(function (b) { return b.label; }),
       series: [{ name: "Returned devices", values: data.turnaround.map(function (b) { return b.count; }), color: "var(--chart-single)" }],
@@ -112,7 +128,7 @@
     var table = portal.el("table", "table vendor-analysis-table");
     var head = portal.el("thead");
     var header = portal.el("tr");
-    ["Vendor", "Sent", "Returned", "At vendor", "Overdue", "Median", "9 in 10 within", "Top fault", "Top model"].forEach(function (label) {
+    ["Vendor", "Sent", "Returned", "At vendor", "Overdue", "Median", "9 in 10 within", "Spend", "Top fault", "Top model"].forEach(function (label) {
       header.appendChild(portal.el("th", "table-head", label));
     });
     head.appendChild(header);
@@ -149,6 +165,14 @@
       row.appendChild(portal.el("td", "table-cell mono" + (item.overdue_now ? " text-destructive font-semibold" : ""), String(item.overdue_now)));
       row.appendChild(portal.el("td", "table-cell mono", days(item.median_days)));
       row.appendChild(portal.el("td", "table-cell mono", days(item.p90_days)));
+      var spend = portal.el("td", "table-cell mono");
+      if (item.spend_after_tax) {
+        spend.appendChild(portal.el("strong", "", charts.money(item.spend_after_tax)));
+        spend.appendChild(portal.el("div", "muted", "avg " + charts.money(item.avg_after_tax)));
+      } else {
+        spend.textContent = "—";
+      }
+      row.appendChild(spend);
       row.appendChild(portal.el("td", "table-cell", text(item.top_fault)));
       row.appendChild(portal.el("td", "table-cell", text(item.top_model)));
       body.appendChild(row);
@@ -173,9 +197,9 @@
   // KPIs stay as a dash; every chart host says why it is empty (one toast at most).
   function showUnavailable(error) {
     data = null;
-    ["sent", "returned", "at_vendor_now", "overdue_now", "median_days"].forEach(function (name) { setKpi(name, "—"); });
+    ["sent", "returned", "at_vendor_now", "overdue_now", "spend", "median_days"].forEach(function (name) { setKpi(name, "—"); });
     var message = "Vendor figures are unavailable (" + error.message + "). Restart the portal so it runs the latest version.";
-    ["vendor-monthly", "vendor-models", "vendor-faults", "vendor-turnaround"].forEach(function (name) {
+    ["vendor-monthly", "vendor-models", "vendor-faults", "vendor-spend", "vendor-price", "vendor-turnaround"].forEach(function (name) {
       var node = portal.$('[data-chart="' + name + '"]');
       if (node) charts.empty(node, message);
     });

@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.handover import Event, Handover, HandoverStage
 from app.domain.catalog import HANDOVER_OPERATIONS, Operation, operation_title
 from app.domain.company_rules import company_conflict
+from app.domain.model_names import canonical_model
 from app.domain.handover_rules import missing_steps
 from app.domain.timeutil import as_utc
 from app import config
@@ -832,7 +833,7 @@ def _ready_by_model(rows: list[dict]) -> list[ReadyModelOut]:
     for row in rows:
         if row["status"] != HandoverStatus.READY.value:
             continue
-        model = (row["device_model"] or "Unknown").strip() or "Unknown"
+        model = canonical_model(row["device_model"]) or "Unknown"
         company = _company_label(row["device_company"])
         split = models.setdefault(model, {})
         split[company] = split.get(company, 0) + 1
@@ -929,7 +930,7 @@ def _attention(
                 HandoverAttentionOut(
                     id=row["id"],
                     serial=row["device_serial"],
-                    model=row["device_model"],
+                    model=canonical_model(row["device_model"]) or None,
                     company=row["device_company"],
                     recipient=(
                         row["recipient_snipeit_name"]
