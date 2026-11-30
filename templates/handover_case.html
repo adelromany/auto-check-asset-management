@@ -21,6 +21,12 @@
   <button type="button" class="btn btn-outline" data-case-mode="snipeit" aria-pressed="{{ 'true' if handover.recipient_mode in (none, 'snipeit') else 'false' }}">👤 Device + user</button>
   <button type="button" class="btn btn-outline" data-case-mode="pending_user" aria-pressed="{{ 'true' if handover.recipient_mode in ('pending_user', 'not_in_snipeit') else 'false' }}">◷ User not ready</button>
 </div>
+{% set reasons = {'new_hire': 'New hire', 'replacement': 'Replacement', 'general': 'General', 'intern': 'Intern', 'other': 'Other'} %}
+{% set detail_parts = [reasons.get(handover.handover_reason), handover.recipient_department, handover.recipient_job_title] | select | list %}
+<dl class="case-details" data-case-details{% if not detail_parts and not handover.replaced_serial %} hidden{% endif %} data-reason="{{ handover.handover_reason or '' }}" data-department="{{ handover.recipient_department or '' }}" data-job-title="{{ handover.recipient_job_title or '' }}" data-replaced-serial="{{ handover.replaced_serial or '' }}">
+  <div class="fact"><dt>Details</dt><dd><span data-details-text>{{ detail_parts | join(' · ') if detail_parts else 'Not set' }}</span>{% if handover.replaced_serial %} <span class="muted mono" data-details-replaced>{{ handover.replaced_serial }}</span>{% endif %}
+    <button type="button" class="btn btn-ghost btn-sm" data-edit-details>Edit</button></dd></div>
+</dl>
 <div class="handover-panels">
   <section class="card handover-panel" data-device-panel aria-labelledby="device-title">
     <div class="card-header"><h2 class="card-title" id="device-title">Device</h2></div>
@@ -128,4 +134,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/clipboard.js" defer></script><script src="/static/js/sync.js" defer></script><script src="/static/js/handover-case.js?v=round3-1" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/clipboard.js" defer></script><script src="/static/js/sync.js" defer></script><script src="/static/js/handover-case.js?v=details-2" defer></script>{% endblock %}

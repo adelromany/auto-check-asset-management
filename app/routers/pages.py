@@ -4,6 +4,7 @@ Four destinations (owner decision, 2026-11):
 
 - ``/``             Dashboard: handovers and maintenance in one view
 - ``/handovers``    monitor and register device handovers
+- ``/handovers/analytics``  what the deliveries tell us (charts)
 - ``/maintenance``  register and monitor repairs and devices at vendors
 - ``/sync``         the agent flow: check a device without opening it
 
@@ -684,6 +685,15 @@ async def _load_case(session: AsyncSession, handover_id: uuid.UUID):
     except HandoverNotFound as exc:
         raise HTTPException(status_code=404, detail="Case not found") from exc
     return service, view
+
+
+@router.get("/handovers/analytics", response_class=HTMLResponse)
+async def handover_analytics_page(request: Request):
+    redirect = _login_redirect(request)
+    if redirect is not None:
+        return redirect
+    ctx = _common_ctx(request, "Handover analytics", "handover_analytics")
+    return templates.TemplateResponse(request=request, name="handover_analytics.html", context=ctx)
 
 
 @router.get("/handovers/{handover_id}", response_class=HTMLResponse)

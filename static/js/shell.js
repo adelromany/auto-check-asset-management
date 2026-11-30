@@ -160,6 +160,9 @@
       var cancel = actionButton("Cancel case", "btn-ghost btn-sm"); cancel.setAttribute("data-cancel-case", id); items.appendChild(cancel);
       var remove = actionButton("Delete case", "btn-ghost btn-sm"); remove.setAttribute("data-delete-case", id); items.appendChild(remove);
     }
+    if (status !== "cancelled" && document.querySelector("[data-case-details]")) {
+      var details = actionButton("Details", "btn-ghost btn-sm"); details.setAttribute("data-edit-details", ""); items.appendChild(details);
+    }
     menu.appendChild(items);
     return menu;
   }
@@ -430,6 +433,9 @@
     var notes = null;
     var actions = portal.formActions(isMaintenance ? "Register" : "Start");
     var selectedMode = null;
+    var reason = null;
+    var replaced = null;
+    var replacedField = null;
     form.appendChild(portal.field("Serial", serial, isMaintenance ? "The device that needs repair" : "The device leaving or returning"));
     form.appendChild(match);
     if (!isMaintenance) {
@@ -459,6 +465,21 @@
       });
       form.appendChild(modes);
       actions.__primary.disabled = true;
+      reason = portal.selectInput("handover_reason", [
+        { value: "", label: "—" },
+        { value: "new_hire", label: "New hire" },
+        { value: "replacement", label: "Replacement" },
+        { value: "general", label: "General" },
+        { value: "intern", label: "Intern" },
+        { value: "other", label: "Other" },
+      ], "");
+      replaced = portal.textInput("replaced_serial", "", { maxlength: 100 });
+      replacedField = portal.field("Replaced serial", replaced);
+      replacedField.hidden = true;
+      reason.addEventListener("change", function () {
+        replacedField.hidden = reason.value !== "replacement";
+        if (replacedField.hidden) replaced.value = "";
+      });
     }
     if (isMaintenance) {
       issue = portal.el("textarea", "input");
@@ -492,6 +513,8 @@
     } else {
       // The engineer is the signed-in user (server side); it is not asked here.
       form.appendChild(portal.field("Ticket", ticket));
+      form.appendChild(portal.field("Reason", reason));
+      form.appendChild(replacedField);
     }
     form.appendChild(actions);
     var createdCase = null;
@@ -518,7 +541,11 @@
         kind: kind,
       };
       if (ticket.value.trim()) payload.ticket_ref = ticket.value.trim();
-      if (!isMaintenance) payload.mode = selectedMode;
+      if (!isMaintenance) {
+        payload.mode = selectedMode;
+        if (reason.value) payload.handover_reason = reason.value;
+        if (reason.value === "replacement" && replaced.value.trim()) payload.replaced_serial = replaced.value.trim();
+      }
       portal.apiJson("/api/handovers", { method: "POST", body: JSON.stringify(payload) })
         .then(function (created) {
           createdCase = created;

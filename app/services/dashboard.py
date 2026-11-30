@@ -11,6 +11,7 @@ derive each row's missing steps. No endpoint loads the whole table.
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from statistics import median
 
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.handover import Event, Handover, HandoverStage
 from app.domain.catalog import HANDOVER_OPERATIONS, Operation, operation_title
 from app.domain.company_rules import company_conflict
+from app.domain import handover_analytics as analytics
 from app.domain.model_names import canonical_model
 from app.domain.handover_rules import missing_steps
 from app.domain.timeutil import as_utc
@@ -34,6 +36,7 @@ from app.dto.dashboard import (
     EngineerCountOut,
     HandoverActivityOut,
     HandoverAttentionOut,
+    HandoverAnalyticsOut,
     HandoverCaseListOut,
     HandoverCompanyRowOut,
     HandoverDashboardOut,
@@ -207,6 +210,84 @@ class DashboardService:
             attention=_attention(rows, stage_rows, self._now),
             activity=await self._activity(),
         )
+
+    async def handover_analytics(
+        self, *, period: str = "12m", company: str | None = None
+    ) -> HandoverAnalyticsOut:
+        """Everything the analytics page draws; figures come from the pure domain module."""
+        period = period if period in ANALYTICS_PERIODS else "12m"
+        days, months = ANALYTICS_PERIODS[period]
+        selected = (company or "").strip()
+        cutoff = analytics.period_cutoff(self._now, days)
+        rows = await self._analytics_rows()
+        rows = [row for row in rows if analytics.in_period(row, cutoff)]
+        options = Counter(analytics.company_label(row) for row in rows)
+        if selected and selected.casefold() != "all":
+            rows = [
+                row for row in rows
+                if analytics.company_label(row).casefold() == selected.casefold()
+            ]
+        models, maintenance_serials = await self._serial_lookups()
+        today = self._now.date()
+        result = analytics.build_analytics(
+            rows,
+            today=today,
+            months=months if months else _months_since(rows, today),
+            period_days=days,
+            device_models=models,
+            maintenance_serials=maintenance_serials,
+        )
+        companies = sorted(options.items(), key=lambda entry: (-entry[1], entry[0].casefold()))
+        return HandoverAnalyticsOut(
+            period=period,
+            company=selected or "all",
+            companies=[{"name": name, "count": count} for name, count in companies],
+            **result,
+        )
+
+    async def _analytics_rows(self) -> list[dict]:
+        result = await self._session.execute(
+            select(
+                Handover.id,
+                Handover.status,
+                Handover.created_at,
+                Handover.closed_at,
+                Handover.device_serial,
+                Handover.device_model,
+                Handover.device_category,
+                Handover.device_company,
+                Handover.recipient_company,
+                Handover.recipient_mode,
+                Handover.engineer_name,
+                Handover.handover_reason,
+                Handover.recipient_department,
+                Handover.recipient_job_title,
+                Handover.replaced_serial,
+            ).where(
+                Handover.kind == "handover",
+                Handover.status != HandoverStatus.CANCELLED.value,
+            )
+        )
+        return [dict(row._mapping) for row in result.all()]
+
+    async def _serial_lookups(self) -> tuple[dict[str, str], set[str]]:
+        """Model by lower-case serial (any case) and serials with a maintenance case."""
+        result = await self._session.execute(
+            select(
+                Handover.device_serial, Handover.device_model, Handover.kind
+            )
+            .where(Handover.status != HandoverStatus.CANCELLED.value)
+            .order_by(Handover.created_at)
+        )
+        models: dict[str, str] = {}
+        maintenance: set[str] = set()
+        for serial, model, kind in result.all():
+            key = str(serial or "").strip().casefold()
+            if model:
+                models[key] = model
+            if kind == "maintenance":
+                maintenance.add(key)
+        return models, maintenance
 
     async def handover_cases(
         self,
@@ -757,9 +838,27 @@ PERIOD_DAYS: dict[str, int | None] = {
     "30d": 30,
     "all": None,
 }
+# period -> (days, months drawn in the monthly chart; 0 = from the first case)
+ANALYTICS_PERIODS: dict[str, tuple[int | None, int]] = {
+    "7d": (7, 2),
+    "30d": (30, 2),
+    "90d": (90, 4),
+    "12m": (365, 12),
+    "all": (None, 0),
+}
 ACTIVITY_LIMIT = 20
 ATTENTION_LIMIT = 12
 CASE_PANEL_LIMIT = 300
+
+
+def _months_since(rows: list[dict], today: date) -> int:
+    """Months from the oldest case to today, at least 6 and at most 36."""
+    stamps = [as_utc(row["created_at"]) for row in rows if row.get("created_at") is not None]
+    if not stamps:
+        return 6
+    first = min(stamps)
+    span = (today.year - first.year) * 12 + today.month - first.month + 1
+    return max(6, min(36, span))
 
 
 def _company_label(value: str | None) -> str:

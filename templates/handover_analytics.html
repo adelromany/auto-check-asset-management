@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="vendor-page-head">
+  <div>
+    <p class="vendor-eyebrow">Handover</p>
+    <h1 class="page-title">Analytics</h1>
+  </div>
+  <div class="vendor-page-actions">
+    <a class="btn btn-ghost" href="/">← Dashboard</a>
+  </div>
+</header>
+
+<div class="vendor-filters" role="group" aria-label="Analytics filters">
+  <div class="segmented" role="group" aria-label="Period" data-ha-periods>
+    <button type="button" data-period="7d" aria-pressed="false">7 days</button>
+    <button type="button" data-period="30d" aria-pressed="false">30 days</button>
+    <button type="button" data-period="90d" aria-pressed="false">90 days</button>
+    <button type="button" data-period="12m" aria-pressed="true">12 months</button>
+    <button type="button" data-period="all" aria-pressed="false">All</button>
+  </div>
+  <div class="chip-row" data-ha-chips role="group" aria-label="Company"></div>
+</div>
+
+<section class="kpi-grid analytics-kpis" aria-label="Handover totals">
+  <a class="tile kpi" href="/handovers"><span class="tile-label">Handovers</span><span class="tile-value" data-hkpi="handovers">—</span><span class="field-hint" data-hkpi-note="handovers">In this period</span></a>
+  <a class="tile kpi" href="/handovers?outcome=complete"><span class="tile-label">Completed</span><span class="tile-value" data-hkpi="completed">—</span><span class="field-hint" data-hkpi-note="completed">Finished handovers</span></a>
+  <div class="tile kpi"><span class="tile-label">Replacements</span><span class="tile-value" data-hkpi="replacements">—</span><span class="field-hint" data-hkpi-note="replacements">Of all handovers</span></div>
+  <div class="tile kpi"><span class="tile-label">Typical time to complete</span><span class="tile-value" data-hkpi="median">—</span><span class="field-hint" data-hkpi-note="median">Imported history excluded</span></div>
+  <div class="tile kpi"><span class="tile-label">Average per month</span><span class="tile-value" data-hkpi="avg_per_month">—</span><span class="field-hint">Handovers a month</span></div>
+</section>
+
+<div class="dash-row dash-row-2 mt-4">
+  <section class="card" aria-labelledby="ha-monthly-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-monthly-title">Handovers per month by reason</h2><p class="card-description">Completed handovers, by month they finished</p></div></div>
+    <div class="card-content"><div data-chart="ha-monthly" class="chart-host"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-reason-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-reason-title">Reason</h2><p class="card-description">Why the device was handed over</p></div></div>
+    <div class="card-content"><div data-chart="ha-reason"></div></div>
+  </section>
+</div>
+
+<div class="dash-row dash-row-3 mt-4">
+  <section class="card" aria-labelledby="ha-models-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-models-title">Device models</h2><p class="card-description">Top 8, tap one to see its handovers</p></div></div>
+    <div class="card-content"><div data-chart="ha-models"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-makers-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-makers-title">Makers</h2><p class="card-description">Brand of the device</p></div></div>
+    <div class="card-content"><div data-chart="ha-makers"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-category-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-category-title">Device category</h2><p class="card-description">Laptop, phone, accessory</p></div></div>
+    <div class="card-content"><div data-chart="ha-category"></div></div>
+  </section>
+</div>
+
+<div class="dash-row vendor-row-2 mt-4">
+  <section class="card" aria-labelledby="ha-departments-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-departments-title">Departments</h2><p class="card-description">Where the devices went, top 8</p></div></div>
+    <div class="card-content"><div data-chart="ha-departments"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-titles-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-titles-title">Job titles</h2><p class="card-description">Who received them, top 8</p></div></div>
+    <div class="card-content"><div data-chart="ha-titles"></div></div>
+  </section>
+</div>
+
+<div class="dash-row dash-row-3 mt-4">
+  <section class="card" aria-labelledby="ha-companies-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-companies-title">Companies</h2><p class="card-description">Device company, else the recipient's</p></div></div>
+    <div class="card-content"><div data-chart="ha-companies"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-types-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-types-title">Handover type</h2><p class="card-description">Device only, with a user, or waiting</p></div></div>
+    <div class="card-content"><div data-chart="ha-types"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-engineers-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-engineers-title">Engineers</h2><p class="card-description">Completed handovers, top 8</p></div></div>
+    <div class="card-content"><div data-chart="ha-engineers"></div></div>
+  </section>
+</div>
+
+<div class="dash-row vendor-row-2 mt-4">
+  <section class="card" aria-labelledby="ha-weekday-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-weekday-title">Weekday</h2><p class="card-description">Saturday to Friday, by finish or start day</p></div></div>
+    <div class="card-content"><div data-chart="ha-weekday"></div></div>
+  </section>
+  <section class="card" aria-labelledby="ha-time-title">
+    <div class="card-header"><div><h2 class="card-title" id="ha-time-title">Time to complete</h2><p class="card-description" data-ha-time-note>From start to finish</p></div></div>
+    <div class="card-content"><div data-chart="ha-time"></div></div>
+  </section>
+</div>
+
+<section class="card mt-4" aria-labelledby="ha-replacements-title">
+  <div class="card-header"><div><h2 class="card-title" id="ha-replacements-title">Replacements</h2><p class="card-description" data-ha-replacement-note>Models that were replaced</p></div></div>
+  <div class="card-content"><div data-chart="ha-replacements"></div></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/charts.js?v=3" defer></script>
+<script src="/static/js/handover_analytics.js?v=1" defer></script>{% endblock %}

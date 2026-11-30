@@ -41,6 +41,13 @@ class HandoverCreate(BaseModel):
     ticket_ref: str | None = Field(default=None, max_length=100)
     kind: str = Field(default="handover", pattern="^(handover|maintenance)$")
     mode: Literal["none", "snipeit", "pending_user"] = "snipeit"
+    handover_reason: Literal["new_hire", "replacement", "general", "intern", "other"] | None = None
+    replaced_serial: str | None = Field(default=None, max_length=100)
+
+    @field_validator("replaced_serial")
+    @classmethod
+    def _clean_replaced_serial(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
 
     @field_validator("device_serial")
     @classmethod
@@ -57,6 +64,20 @@ class HandoverCreate(BaseModel):
             return None
         cleaned = value.strip()
         return cleaned or None
+
+
+class HandoverDetailsRequest(BaseModel):
+    """``POST /api/handovers/{id}/details``: only the keys sent are changed."""
+
+    handover_reason: Literal["new_hire", "replacement", "general", "intern", "other"] | None = None
+    recipient_department: str | None = Field(default=None, max_length=120)
+    recipient_job_title: str | None = Field(default=None, max_length=160)
+    replaced_serial: str | None = Field(default=None, max_length=100)
+
+    @field_validator("recipient_department", "recipient_job_title", "replaced_serial")
+    @classmethod
+    def _trim(cls, value: str | None) -> str | None:
+        return " ".join((value or "").split()) or None
 
 
 class ModeRequest(BaseModel):
@@ -377,6 +398,10 @@ class HandoverSummary(BaseModel):
     recipient_company: str | None = None
     recipient_employee_code: str | None = None
     recipient_username: str | None = None
+    handover_reason: str | None = None
+    recipient_department: str | None = None
+    recipient_job_title: str | None = None
+    replaced_serial: str | None = None
     pending_checked_at: datetime | None = None
     pending_found_at: datetime | None = None
     logged_on_user: str | None = None

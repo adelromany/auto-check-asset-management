@@ -584,4 +584,76 @@
   });
 
   loadDetail().then(function () { loadStatuses(); loadRecipientItems(); refreshDevice(); });
+
+  // -- Details: reason, department, job title (and the replaced serial) -------
+  var detailsBox = document.querySelector("[data-case-details]");
+  var rowEdit = detailsBox && detailsBox.querySelector("[data-edit-details]");
+  var REASONS = [
+    { value: "", label: "—" }, { value: "new_hire", label: "New hire" }, { value: "replacement", label: "Replacement" },
+    { value: "general", label: "General" }, { value: "intern", label: "Intern" }, { value: "other", label: "Other" },
+  ];
+
+  function showDetails(data) {
+    var labels = {};
+    REASONS.forEach(function (item) { labels[item.value] = item.label; });
+    detailsBox.setAttribute("data-reason", data.handover_reason || "");
+    detailsBox.setAttribute("data-department", data.recipient_department || "");
+    detailsBox.setAttribute("data-job-title", data.recipient_job_title || "");
+    detailsBox.setAttribute("data-replaced-serial", data.replaced_serial || "");
+    var parts = [labels[data.handover_reason || ""], data.recipient_department, data.recipient_job_title].filter(Boolean);
+    detailsBox.querySelector("[data-details-text]").textContent = parts.length ? parts.join(" \u00b7 ") : "Not set";
+    detailsBox.hidden = !parts.length && !data.replaced_serial;
+    var old = detailsBox.querySelector("[data-details-replaced]");
+    if (old) old.remove();
+    if (data.replaced_serial) {
+      var serial = portal.el("span", "muted mono", data.replaced_serial);
+      serial.setAttribute("data-details-replaced", "");
+      var cell = detailsBox.querySelector("dd");
+      cell.insertBefore(serial, rowEdit);
+      cell.insertBefore(document.createTextNode(" "), serial);
+    }
+  }
+
+  function openDetails() {
+    var drawer = portal.drawerForm("Details", {});
+    var form = drawer.__form;
+    var reason = portal.selectInput("handover_reason", REASONS, detailsBox.getAttribute("data-reason") || "");
+    var department = portal.textInput("recipient_department", "", { value: detailsBox.getAttribute("data-department") || "", maxlength: 120 });
+    var title = portal.textInput("recipient_job_title", "", { value: detailsBox.getAttribute("data-job-title") || "", maxlength: 160 });
+    var replaced = portal.textInput("replaced_serial", "", { value: detailsBox.getAttribute("data-replaced-serial") || "", maxlength: 100 });
+    var replacedField = portal.field("Replaced serial", replaced);
+    function syncReplaced() { replacedField.hidden = reason.value !== "replacement"; }
+    reason.addEventListener("change", syncReplaced);
+    syncReplaced();
+    form.appendChild(portal.field("Reason", reason));
+    form.appendChild(replacedField);
+    form.appendChild(portal.field("Department", department));
+    form.appendChild(portal.field("Job title", title));
+    var error = portal.el("p", "field-error", "");
+    error.setAttribute("aria-live", "polite");
+    form.appendChild(error);
+    var actions = portal.formActions("Save");
+    form.appendChild(actions);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      portal.setBusy(actions, true);
+      var payload = {
+        handover_reason: reason.value || null,
+        recipient_department: department.value.trim() || null,
+        recipient_job_title: title.value.trim() || null,
+        replaced_serial: reason.value === "replacement" ? (replaced.value.trim() || null) : null,
+      };
+      portal.apiJson(base + "/details", { method: "POST", body: JSON.stringify(payload) })
+        .then(function (data) {
+          showDetails(data);
+          portal.closeDrawer();
+          portal.toast("Details saved.", "success");
+        })
+        .catch(function (err) { error.textContent = err.message; portal.setBusy(actions, false); });
+    });
+  }
+
+  if (detailsBox) document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("[data-edit-details]")) openDetails();
+  });
 })();

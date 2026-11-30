@@ -28,6 +28,7 @@ from app.dto.handover import (
     DestinationOut,
     DeviceStatusRequest,
     HandoverCreate,
+    HandoverDetailsRequest,
     HandoverDetail,
     HandoverList,
     HandoverPreview,
@@ -76,6 +77,8 @@ async def create_handover(
             kind=payload.kind,
             mode=payload.mode,
             client=client,
+            handover_reason=payload.handover_reason,
+            replaced_serial=payload.replaced_serial,
         )
     except HandoverError as exc:
         raise handover_http_error(exc) from exc
@@ -219,6 +222,23 @@ async def checkin_device(
         raise handover_http_error(exc) from exc
     except SnipeItError as exc:
         raise snipeit_http_error(exc) from exc
+
+
+@router.post("/{handover_id}/details", response_model=HandoverDetail)
+async def update_handover_details(
+    handover_id: uuid.UUID,
+    payload: HandoverDetailsRequest,
+    user: dict = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> HandoverDetail:
+    service = HandoverService(session)
+    try:
+        view = await service.update_details(
+            handover_id, fields=payload.model_dump(exclude_unset=True), actor=_actor(user)
+        )
+    except HandoverError as exc:
+        raise handover_http_error(exc) from exc
+    return handover_detail(view)
 
 
 @router.post("/{handover_id}/mode", response_model=HandoverDetail)

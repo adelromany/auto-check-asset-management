@@ -914,6 +914,10 @@
   .maint-kpis.dash-kpis { @apply sm:grid-cols-3 xl:grid-cols-3; }
   .vendor-kpis { @apply sm:grid-cols-3 xl:grid-cols-6; }
   .maint-kpis-5 { @apply xl:grid-cols-5; }
+  .analytics-kpis { @apply sm:grid-cols-3 xl:grid-cols-5; }
+  .analytics-kpis .tile { @apply flex flex-col gap-1 no-underline hover:border-ring/50; }
+  .case-details { @apply mb-4 rounded-md border bg-card px-3 py-2; }
+  .case-details .fact dd { @apply flex flex-wrap items-baseline justify-end gap-2 whitespace-normal; }
   .maint-kpis .tile { @apply flex flex-col gap-1 no-underline hover:border-ring/50; }
   .section-title { @apply text-base font-semibold tracking-tight; }
   .chart-host { @apply min-h-56; }

@@ -47,6 +47,7 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/domain/form_fill.py | domain | pure Word template engineer-placeholder replacement |
 | module | app/domain/maintenance_rules.py | domain | pure maintenance state derivation, turnaround days and due dates |
 | module | app/domain/maintenance_analytics.py | domain | pure maintenance history by day and per-vendor analytics (monthly volume, models, faults, turnaround, spend) |
+| module | app/domain/handover_analytics.py | domain | pure handover analytics: totals, monthly by reason, models, makers, departments, job titles, companies, engineers, weekday, time to complete, replacements (D-92) |
 | module | app/domain/maintenance_costs.py | domain | pure VAT arithmetic for maintenance prices (EGP, 2 decimals) |
 | module | app/domain/model_names.py | domain | pure canonical model name (Snipe-IT style, no maker word) |
   | module | app/domain/software_rules.py | domain | pure hardware, required software and activation evaluators |
@@ -221,11 +222,13 @@ The project graph is a map of what depends on what, so any change can be assesse
 | asset | static/js/theme-init.js | every page | pre-paint theme, external for CSP |
 | asset | static/js/handovers.js | handovers.html | board filter memory and registration trigger |
 | asset | static/js/maintenance.js | legacy maintenance pages | legacy tabs, vendor panel, send/receive drawers |
-| asset | static/js/charts.js | dashboard.html, maintenance.html, maintenance_vendors.html | shared SVG charts: ring, ranked bars, columns, sparkline, tooltip (no library) |
+| asset | static/js/charts.js | dashboard.html, maintenance.html, maintenance_vendors.html, handover_analytics.html | shared SVG charts: ring, ranked bars, columns, sparkline, tooltip (no library) |
 | asset | static/js/dashboard_charts.js | dashboard.html | handover per-day columns over charts.js (other dashboard charts call charts.js directly from dashboard.js) |
 | asset | static/js/maintenance_dashboard.js | maintenance.html | maintenance KPIs and charts (monthly sent/returned, at vendors, open by model/fault/company) |
 | asset | static/js/maintenance_devices.js | maintenance_devices.html | device intake, filters, batch send/receive with per-device vendor work, History tab by day |
 | asset | static/js/maintenance_vendors.js | maintenance_vendors.html | vendor filter chips, analytics charts, comparison table and directory |
+| asset | static/js/handover_analytics.js | handover_analytics.html | period and company filters, KPI tiles and the analytics charts of `/handovers/analytics` |
+| asset | templates/handover_analytics.html | /handovers/analytics | handover analytics page (charts.js only) |
 | asset | tools/import_hq_console.py | CLI | one-off import of the old HQ Console maintenance SQLite (normalised models/faults); `--update-models` renames imported rows in place |
 | asset | tools/import_hq_console_deliveries.py | CLI | one-off import of the old HQ Console deliveries as completed handovers (`hqc:delivery:<id>`) |
 | asset | tools/seed_mock_costs.py | CLI | deterministic mock maintenance prices (EGP) flagged `cost_is_mock`; `--remove` clears only mock rows |
@@ -242,6 +245,7 @@ The project graph is a map of what depends on what, so any change can be assesse
 | app/routers/agent.py | imports | app/schemas.py |
 | app/routers/snipeit.py | imports | app/clients/snipeit.py |
 | app/services/maintenance.py | imports | app/domain/maintenance_analytics.py |
+| app/services/dashboard.py | imports | app/domain/handover_analytics.py |
 | app/routers/maintenance.py | imports | app/services/maintenance.py |
 | app/clients/snipeit.py | uses | Snipe-IT API |
 | app/auth.py | uses | Entra ID (OIDC) |

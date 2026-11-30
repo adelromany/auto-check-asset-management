@@ -72,6 +72,11 @@ def test_import_makes_complete_handovers_idempotently_and_removes_cleanly(tmp_pa
         assert rows[0][7] == "Mina Barsoum" and rows[0][8] == "30949" and rows[0][2] == "snipeit"
         assert rows[1][6] == "HQ Console import"  # no delivered_by
         assert str(rows[1][5]).startswith("2026-06-24 09:00")
+        facts = c.execute(text("SELECT ticket_ref, handover_reason, recipient_department, recipient_job_title, replaced_serial "
+                               "FROM handovers ORDER BY ticket_ref")).all()
+        assert facts[0] == ("hqc:delivery:1", "new_hire", "Tech", "Engineer", None)
+        assert facts[1] == ("hqc:delivery:2", "replacement", "Finance", "Controller", "OLD-2")
+        assert facts[2][1] == "replacement"
         detail = c.execute(text("SELECT detail FROM events WHERE type='imported' ORDER BY id LIMIT 1")).scalar()
         assert "New Hire" in detail or "Replacement" in detail
 

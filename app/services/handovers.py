@@ -207,6 +207,8 @@ class HandoverService:
         mode: str = "snipeit",
         client: SnipeItClient | None = None,
         exact_serial: bool = False,
+        handover_reason: str | None = None,
+        replaced_serial: str | None = None,
     ) -> Handover:
         """Create a case with every operation pending, then log it once.
 
@@ -235,6 +237,12 @@ class HandoverService:
             engineer_name=engineer_name,
             device_serial=serial,
             recipient_mode=mode if resolved_kind == CaseKind.HANDOVER else None,
+            handover_reason=handover_reason if resolved_kind == CaseKind.HANDOVER else None,
+            replaced_serial=(
+                replaced_serial
+                if resolved_kind == CaseKind.HANDOVER and handover_reason == "replacement"
+                else None
+            ),
             stages=[
                 HandoverStage(stage=operation.value, status=StageStatus.PENDING.value)
                 for operation in operations_for(resolved_kind)
@@ -329,6 +337,35 @@ class HandoverService:
                 detail={"from": previous, "to": mode},
             )
         await self.recompute_status(handover)
+        return await self.view(handover)
+
+    async def update_details(
+        self, handover_id: uuid.UUID, *, fields: dict, actor: str
+    ) -> HandoverDetailView:
+        """Edit reason, department, job title and replaced serial (also after completion)."""
+        handover = await self.get(handover_id, with_details=True)
+        if handover.kind != CaseKind.HANDOVER.value:
+            raise CaseStateConflict("Details apply to handover cases only.")
+        if handover.status == HandoverStatus.CANCELLED.value:
+            self._ensure_open(handover)
+        allowed = ("handover_reason", "recipient_department", "recipient_job_title", "replaced_serial")
+        changed = []
+        for key in allowed:
+            if key in fields and getattr(handover, key) != fields[key]:
+                setattr(handover, key, fields[key])
+                changed.append(key)
+        if "handover_reason" in changed and handover.handover_reason != "replacement":
+            if handover.replaced_serial is not None and "replaced_serial" not in fields:
+                handover.replaced_serial = None
+                changed.append("replaced_serial")
+        if changed:
+            await self._session.flush()
+            await self._events.add(
+                handover_id=handover.id,
+                actor=actor,
+                type="details_updated",
+                detail={"changed_fields": changed},
+            )
         return await self.view(handover)
 
     async def _read_device_facts(

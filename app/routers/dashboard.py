@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import current_user, get_session
 from app.dto.dashboard import (
     DashboardSummaryOut,
+    HandoverAnalyticsOut,
     HandoverCaseListOut,
     HandoverDashboardOut,
     HandoverRowListOut,
@@ -46,6 +47,18 @@ async def handover_outcome_summary(
     session: AsyncSession = Depends(get_session),
 ) -> HandoverDashboardOut:
     return await DashboardService(session).handover_dashboard(
+        period=period, company=company
+    )
+
+
+@router.get("/handover/analytics", response_model=HandoverAnalyticsOut)
+async def handover_analytics(
+    period: str = Query(default="12m", pattern="^(7d|30d|90d|12m|all)$"),
+    company: str | None = Query(default="all", max_length=100),
+    user: dict = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> HandoverAnalyticsOut:
+    return await DashboardService(session).handover_analytics(
         period=period, company=company
     )
 

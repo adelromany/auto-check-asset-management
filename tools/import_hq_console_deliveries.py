@@ -41,6 +41,15 @@ from tools.import_hq_console import (  # noqa: E402
 )
 
 REF_PREFIX = f"{SOURCE_TAG}:delivery:"
+REASONS = {"new hire": "new_hire", "replacement": "replacement", "general": "general", "intern": "intern"}
+
+
+def reason_of(delivery_type: str | None) -> str | None:
+    """Map the old free-text delivery type to a ``handover_reason`` value."""
+    text = " ".join((delivery_type or "").split()).casefold()
+    return REASONS.get(text) or ("other" if text else None)
+
+
 FALLBACK_ENGINEER = "HQ Console import"
 
 
@@ -151,6 +160,10 @@ async def write_portal(plan: Plan, database_url: str) -> tuple[int, int]:
                     device_category=row["category"], recipient_mode="snipeit",
                     recipient_snipeit_name=row["employee"], recipient_employee_code=row["emp_code"],
                     recipient_confirmed_by=IMPORT_ACTOR, recipient_confirmed_at=stamp,
+                    handover_reason=reason_of(row["extra"]["delivery_type"]),
+                    recipient_department=(row["extra"]["department"] or None) and row["extra"]["department"][:120],
+                    recipient_job_title=(row["extra"]["job_title"] or None) and row["extra"]["job_title"][:160],
+                    replaced_serial=(row["extra"]["old_serial"] or None) and row["extra"]["old_serial"][:100],
                     created_at=stamp, updated_at=stamp, closed_at=stamp,
                 )
                 session.add(handover)

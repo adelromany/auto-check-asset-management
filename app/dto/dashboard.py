@@ -230,3 +230,63 @@ class HandoverCaseListOut(BaseModel):
     filter: str
     items: list[HandoverSummary] = Field(default_factory=list)
     total: int = 0
+
+
+class CountItemOut(BaseModel):
+    name: str
+    count: int
+
+
+class AnalyticsTotalsOut(BaseModel):
+    handovers: int = 0
+    completed: int = 0
+    ready_devices: int = 0
+    not_complete: int = 0
+    completion_rate: float | None = None
+    median_hours_to_complete: float | None = None
+    timed_cases: int = 0
+    avg_per_month: float | None = None
+    replacements: int = 0
+    replacements_share: float | None = None
+
+
+class AnalyticsMonthlySeriesOut(BaseModel):
+    name: str
+    key: str
+    counts: list[int]
+
+
+class AnalyticsBucketOut(BaseModel):
+    label: str
+    count: int
+
+
+class AnalyticsReplacementsOut(BaseModel):
+    count: int = 0
+    with_serial: int = 0
+    models: list[CountItemOut] = Field(default_factory=list)
+    with_maintenance: int = 0
+
+
+class HandoverAnalyticsOut(BaseModel):
+    """Everything the handover analytics page draws (D-92)."""
+
+    period: str = "12m"
+    company: str = "all"
+    companies: list[CountItemOut] = Field(default_factory=list)
+    totals: AnalyticsTotalsOut = Field(default_factory=AnalyticsTotalsOut)
+    months: list[str] = Field(default_factory=list)
+    monthly: list[AnalyticsMonthlySeriesOut] = Field(default_factory=list)
+    by_reason: list[CountItemOut] = Field(default_factory=list)
+    by_category: list[CountItemOut] = Field(default_factory=list)
+    by_maker: list[CountItemOut] = Field(default_factory=list)
+    by_model: list[CountItemOut] = Field(default_factory=list)
+    by_department: list[CountItemOut] = Field(default_factory=list)
+    by_job_title: list[CountItemOut] = Field(default_factory=list)
+    by_company: list[CountItemOut] = Field(default_factory=list)
+    by_engineer: list[CountItemOut] = Field(default_factory=list)
+    by_type: list[CountItemOut] = Field(default_factory=list)
+    weekday_order: str = "Saturday to Friday"
+    by_weekday: list[CountItemOut] = Field(default_factory=list)
+    time_to_complete: list[AnalyticsBucketOut] = Field(default_factory=list)
+    replacements: AnalyticsReplacementsOut = Field(default_factory=AnalyticsReplacementsOut)
