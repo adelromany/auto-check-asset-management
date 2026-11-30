@@ -23,27 +23,29 @@
   </div>
 </div>
 
-<section class="kpi-grid" aria-label="Handover totals">
+<section class="kpi-grid maint-kpis dash-kpis" aria-label="Handover totals">
   <button type="button" class="tile kpi" data-kpi="ready">
-    <span class="tile-value" data-tile="ready">0</span>
     <span class="tile-label">Ready labs</span>
-    <span class="spark" data-spark="ready" aria-hidden="true"></span>
+    <span class="tile-value" data-tile="ready">0</span>
+    <span class="field-hint" aria-hidden="true">&nbsp;</span>
   </button>
   <button type="button" class="tile kpi" data-kpi="complete">
-    <span class="tile-value" data-tile="complete">0</span>
     <span class="tile-label">Complete</span>
+    <span class="tile-value" data-tile="complete">0</span>
+    <span class="field-hint">Period</span>
     <span class="spark" data-spark="complete" aria-hidden="true"></span>
   </button>
   <button type="button" class="tile kpi" data-kpi="not_complete">
-    <span class="tile-value" data-tile="not_complete">0</span>
     <span class="tile-label">Not complete</span>
+    <span class="tile-value" data-tile="not_complete">0</span>
+    <span class="field-hint">Period</span>
     <span class="spark" data-spark="not_complete" aria-hidden="true"></span>
   </button>
 </section>
 
-<div class="dash-row dash-row-2">
+<div class="dash-row dash-row-2 mt-4">
   <section class="card" aria-labelledby="per-day-title">
-    <div class="card-header"><h2 class="card-title" id="per-day-title">Handovers per day</h2></div>
+    <div class="card-header"><div><h2 class="card-title" id="per-day-title">Handovers per day</h2><p class="card-description">Started vs completed, selected period</p></div></div>
     <div class="card-content">
       <div data-chart="per-day"></div>
     </div>
@@ -69,51 +71,45 @@
   </section>
 </div>
 
-<div class="dash-row dash-row-3">
+<div class="dash-row dash-row-3 mt-4">
   <section class="card" aria-labelledby="ready-title">
-    <div class="card-header"><h2 class="card-title" id="ready-title">Ready labs</h2></div>
+    <div class="card-header"><div><h2 class="card-title" id="ready-title">Ready labs</h2></div></div>
     <div class="card-content">
       <div data-ready-bars></div>
-      <div class="model-list" data-ready-models></div>
+      <div class="mt-4" data-ready-models></div>
     </div>
   </section>
   <section class="card" aria-labelledby="company-title">
-    <div class="card-header"><h2 class="card-title" id="company-title">By company</h2></div>
+    <div class="card-header"><div><h2 class="card-title" id="company-title">By company</h2></div></div>
     <div class="card-content">
-      <table class="table table-compact">
-        <thead><tr><th scope="col">Company</th><th scope="col">Ready</th><th scope="col">Done</th><th scope="col">Open</th><th scope="col">Waiting</th></tr></thead>
-        <tbody data-company-table></tbody>
-      </table>
+      <div data-chart="company"></div>
     </div>
   </section>
   <section class="card" aria-labelledby="missing-title">
-    <div class="card-header"><h2 class="card-title" id="missing-title">Missing parts</h2></div>
-    <div class="card-content"><div class="bar-list" data-missing-bars></div></div>
+    <div class="card-header"><div><h2 class="card-title" id="missing-title">Missing parts</h2></div></div>
+    <div class="card-content"><div data-missing-bars></div></div>
   </section>
 </div>
 
-<div class="dash-row dash-row-4">
+<div class="dash-row dash-row-4 mt-4">
   <section class="card attention-card" aria-labelledby="attention-title">
-    <div class="card-header"><h2 class="card-title" id="attention-title">Needs attention</h2></div>
+    <div class="card-header"><div><h2 class="card-title" id="attention-title">Needs attention</h2></div></div>
     <div class="card-content"><div class="attention-list" data-attention></div></div>
   </section>
   <section class="card" aria-labelledby="activity-title">
-    <div class="card-header"><h2 class="card-title" id="activity-title">Activity</h2></div>
+    <div class="card-header"><div><h2 class="card-title" id="activity-title">Activity</h2></div></div>
     <div class="card-content"><div class="activity-list" data-activity></div></div>
   </section>
 </div>
 
-<section class="card" aria-labelledby="engineer-title">
-  <div class="card-header"><h2 class="card-title" id="engineer-title">By engineer</h2></div>
+<section class="card mt-4" aria-labelledby="engineer-title">
+  <div class="card-header"><div><h2 class="card-title" id="engineer-title">By engineer</h2></div></div>
   <div class="card-content">
-    <table class="table table-compact">
-      <thead><tr><th scope="col">Engineer</th><th scope="col">Open</th><th scope="col">Completed</th></tr></thead>
-      <tbody data-engineer-table></tbody>
-    </table>
+    <div data-engineer-bars></div>
   </div>
 </section>
 
-<section class="card handover-results" aria-label="Handover cases">
+<section class="card handover-results mt-4" aria-label="Handover cases">
   <div class="card-header">
     <h2 class="card-title" data-panel-title>Needs attention</h2>
     <button type="button" class="btn btn-outline btn-sm" data-panel-clear aria-label="Clear">×</button>
@@ -124,7 +120,7 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/charts.js?v=1" defer></script>
-<script src="/static/js/dashboard_charts.js?v=2" defer></script>
-<script src="/static/js/dashboard.js" defer></script>
+<script src="/static/js/charts.js?v=2" defer></script>
+<script src="/static/js/dashboard_charts.js?v=3" defer></script>
+<script src="/static/js/dashboard.js?v=charts-2" defer></script>
 {% endblock %}

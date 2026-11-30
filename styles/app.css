@@ -911,6 +911,7 @@
   .segmented button[aria-pressed="true"] { @apply bg-accent font-medium text-accent-foreground; }
   .kpi-grid { @apply grid grid-cols-1 gap-3 sm:grid-cols-3; }
   .maint-kpis { @apply sm:grid-cols-2 xl:grid-cols-4; }
+  .maint-kpis.dash-kpis { @apply sm:grid-cols-3 xl:grid-cols-3; }
   .vendor-kpis { @apply sm:grid-cols-3 xl:grid-cols-5; }
   .maint-kpis .tile { @apply flex flex-col gap-1 no-underline hover:border-ring/50; }
   .section-title { @apply text-base font-semibold tracking-tight; }
@@ -942,6 +943,9 @@
   .chart-baseline { stroke: color-mix(in oklch, var(--muted-foreground) 45%, transparent); stroke-width: 1; }
   .chart-column { pointer-events: none; }
   .chart-hit { fill: transparent; cursor: default; outline: none; }
+  .chart-hit-link { cursor: pointer; }
+  .chart-legend-item.chart-link { @apply rounded-md px-1; }
+  .maint-kpis button.tile { @apply text-left; }
   .chart-hit.is-active, .chart-hit:focus-visible { fill: color-mix(in oklch, var(--muted-foreground) 10%, transparent); }
   .chart-columns-svg { @apply block w-full; }
   .chart-tooltip {
@@ -976,6 +980,7 @@
   .chart-bar-name { @apply truncate; }
   .chart-bar-track { @apply h-2 min-w-0 overflow-hidden rounded-full bg-muted; }
   .chart-bar-fill { @apply block h-full rounded-full; }
+  .chart-bar-inner.chart-bar-wide { grid-template-columns: minmax(6rem,10rem) minmax(0,1fr) auto; }
   .chart-bar-value { @apply text-right font-medium tabular-nums; }
   .chart-bar-share { @apply text-right text-xs tabular-nums text-muted-foreground; }
   .chart-spark-area { fill: color-mix(in oklch, var(--primary) 12%, transparent); stroke: none; }

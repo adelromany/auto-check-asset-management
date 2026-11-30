@@ -24,13 +24,21 @@
     return new Date(Number(parts[0]), Number(parts[1]) - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   }
 
+  function faultOf(item) { return item.fault || item.reason || ""; }
+
+  // Groups case-insensitively after trimming and collapsing spaces; the first
+  // spelling seen is the label.
   function countBy(items, key, limit) {
     var counts = {};
+    var labels = {};
     items.forEach(function (item) {
-      var name = (typeof key === "function" ? key(item) : item[key]) || "Not set";
-      counts[name] = (counts[name] || 0) + 1;
+      var raw = (typeof key === "function" ? key(item) : item[key]) || "";
+      var name = String(raw).replace(/\s+/g, " ").trim() || "Not set";
+      var id = name.toLowerCase();
+      if (!labels[id]) labels[id] = name;
+      counts[id] = (counts[id] || 0) + 1;
     });
-    var ranked = Object.keys(counts).map(function (name) { return { name: name, count: counts[name] }; })
+    var ranked = Object.keys(counts).map(function (id) { return { name: labels[id], count: counts[id] }; })
       .sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); });
     if (limit && ranked.length > limit) {
       var rest = ranked.slice(limit).reduce(function (sum, item) { return sum + item.count; }, 0);
@@ -61,7 +69,7 @@
     charts.ring(host("open-models"), countBy(open, "model", 5), {
       centerLabel: "Devices", ariaLabel: "Open devices by model", emptyText: "No open devices", onSelect: link("model"),
     });
-    charts.bars(host("open-faults"), countBy(open, "fault", 7), { emptyText: "No open devices", showShare: true });
+    charts.bars(host("open-faults"), countBy(open, faultOf, 7), { emptyText: "No open devices", showShare: true });
     charts.ring(host("open-companies"), countBy(open, "company", 5), {
       centerLabel: "Devices", ariaLabel: "Open devices by company", emptyText: "No open devices", onSelect: link("company"),
     });
@@ -76,15 +84,16 @@
       return item.returned_date && new Date(item.returned_date) >= since;
     }).length;
     setKpi("returned30", returned30);
-    if (!analytics) return;
-    var colors = vendorColors(analytics.per_vendor.filter(function (v) { return v.id !== null; }));
+    var colors = analytics ? vendorColors(analytics.per_vendor.filter(function (v) { return v.id !== null; })) : {};
     charts.ring(host("maint-vendors"), countBy(atVendor, function (item) { return item.vendor || "No vendor"; }), {
       centerLabel: "At vendors", ariaLabel: "Devices at each vendor", emptyText: "Nothing at a vendor", colors: colors,
       onSelect: function (item) {
+        if (!analytics) return;
         var vendor = analytics.per_vendor.find(function (v) { return v.name === item.name; });
         if (vendor && vendor.id) window.location.href = "/maintenance/vendors?vendor=" + vendor.id;
       },
     });
+    if (!analytics) return;
     var sent = analytics.months.map(function (_, i) {
       return analytics.monthly.reduce(function (sum, series) { return sum + series.counts[i]; }, 0);
     });
@@ -102,17 +111,21 @@
   }
 
   function load() {
-    return Promise.all([
-      portal.request("/api/maintenance/cases"),
-      portal.request("/api/maintenance/vendors/analytics"),
-    ]).then(function (results) {
-      state.cases = results[0] || [];
-      state.analytics = results[1];
+    // Each read draws its own charts, so one failing endpoint never blanks the page.
+    var cases = portal.request("/api/maintenance/cases").then(function (items) {
+      state.cases = items || [];
       setKpi("with_it", state.cases.filter(function (item) { return item.state === "with_it"; }).length);
       setKpi("at_vendor", state.cases.filter(function (item) { return item.state === "at_vendor"; }).length);
-      renderVendorsAndKpis();
       renderOpen();
-    }).catch(function (error) { portal.toast(error.message, "error"); });
+    });
+    var analytics = portal.request("/api/maintenance/vendors/analytics").then(function (result) {
+      state.analytics = result;
+    }).catch(function (error) {
+      state.analytics = null;
+      charts.empty(host("maint-monthly"), "Monthly figures are unavailable: " + error.message + ". Restart the portal so it runs the latest version.");
+    });
+    return Promise.all([cases, analytics]).then(renderVendorsAndKpis)
+      .catch(function (error) { portal.toast(error.message, "error"); });
   }
 
   portal.$all("[data-open-scope]").forEach(function (button) {

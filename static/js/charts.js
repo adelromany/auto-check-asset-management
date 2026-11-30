@@ -180,21 +180,32 @@
   }
 
   // -- ranked horizontal bars (meter list) ----------------------------------
-  /** bars(host, items, {color, href(item), onSelect(item), unit}) */
+  /**
+   * bars(host, items, {color, href(item), onSelect(item), itemAttrs(item), unit,
+   *                    showShare, valueText(item), keepZero})
+   * itemAttrs makes each row a button carrying the returned attributes;
+   * valueText replaces the number with a longer label; keepZero shows 0 rows.
+   */
   function bars(host, items, opts) {
     opts = opts || {};
-    var list = (items || []).filter(function (item) { return item.count > 0; });
+    var list = (items || []).filter(function (item) { return item.count > 0 || opts.keepZero; });
     if (!list.length) return empty(host, opts.emptyText);
     host.textContent = "";
-    var max = Math.max.apply(null, list.map(function (item) { return item.count; }));
+    var max = Math.max.apply(null, list.map(function (item) { return item.count; }).concat([1]));
     var total = list.reduce(function (sum, item) { return sum + item.count; }, 0);
     var wrap = el("ul", "chart-bars");
     list.forEach(function (item, index) {
       var row = el("li", "chart-bar-row");
-      var tag = opts.href ? "a" : opts.onSelect ? "button" : "div";
-      var inner = el(tag, "chart-bar-inner" + (opts.href || opts.onSelect ? " chart-bar-link" : ""));
+      var clickable = opts.href || opts.onSelect || opts.itemAttrs;
+      var tag = opts.href ? "a" : clickable ? "button" : "div";
+      var inner = el(tag, "chart-bar-inner" + (clickable ? " chart-bar-link" : "") + (opts.valueText ? " chart-bar-wide" : ""));
       if (opts.href) inner.href = opts.href(item);
-      if (opts.onSelect) { inner.type = "button"; inner.addEventListener("click", function () { opts.onSelect(item); }); }
+      if (tag === "button") inner.type = "button";
+      if (opts.onSelect) inner.addEventListener("click", function () { opts.onSelect(item); });
+      if (opts.itemAttrs) {
+        var attrs = opts.itemAttrs(item) || {};
+        Object.keys(attrs).forEach(function (key) { inner.setAttribute(key, attrs[key]); });
+      }
       inner.appendChild(el("span", "chart-bar-name", item.name));
       var track = el("span", "chart-bar-track");
       var fill = el("span", "chart-bar-fill");
@@ -202,10 +213,10 @@
       fill.style.background = item.color || opts.color || (GREY_NAMES[item.name] ? "var(--series-other)" : "var(--chart-single)");
       track.appendChild(fill);
       inner.appendChild(track);
-      var value = el("span", "chart-bar-value mono", fmt(item.count) + (opts.unit || ""));
+      var value = el("span", "chart-bar-value mono", opts.valueText ? opts.valueText(item) : fmt(item.count) + (opts.unit || ""));
       inner.appendChild(value);
       if (opts.showShare) inner.appendChild(el("span", "chart-bar-share mono", pct(item.count, total)));
-      inner.title = item.name + ": " + item.count;
+      inner.title = item.name + ": " + (opts.valueText ? opts.valueText(item) : item.count);
       row.appendChild(inner);
       wrap.appendChild(row);
     });
@@ -215,7 +226,10 @@
   // -- columns (single, grouped or stacked) ---------------------------------
   /**
    * columns(host, {labels, series:[{name, values, color}], stacked, ariaLabel,
-   *                tickLabel(label, i), title(label, i), height})
+   *                tickLabel(label, i), title(label, i), height,
+   *                hitAttrs(label, i), legendAttrs(series)})
+   * hitAttrs / legendAttrs return attributes that make a column group or a
+   * legend entry clickable (a button carrying those attributes).
    */
   function columns(host, spec) {
     var labels = spec.labels || [];
@@ -284,6 +298,11 @@
           svg.appendChild(text);
         }
         var hit = svgEl("rect", { x: left + band * i, y: top, width: band, height: plotH, class: "chart-hit" });
+        if (spec.hitAttrs) {
+          var hitAttrs = spec.hitAttrs(label, i) || {};
+          Object.keys(hitAttrs).forEach(function (key) { hit.setAttribute(key, hitAttrs[key]); });
+          hit.classList.add("chart-hit-link");
+        }
         hit.setAttribute("aria-label", (spec.title ? spec.title(label, i) : label) + ": " + series.map(function (s) {
           return s.name + " " + (s.values[i] || 0);
         }).join(", "));
@@ -302,7 +321,12 @@
       if (series.length > 1 || spec.legend) {
         var legend = el("div", "chart-legend");
         series.forEach(function (s, si) {
-          var item = el("span", "chart-legend-item");
+          var legendAttrs = spec.legendAttrs ? spec.legendAttrs(s) : null;
+          var item = el(legendAttrs ? "button" : "span", "chart-legend-item" + (legendAttrs ? " chart-link" : ""));
+          if (legendAttrs) {
+            item.type = "button";
+            Object.keys(legendAttrs).forEach(function (key) { item.setAttribute(key, legendAttrs[key]); });
+          }
           var swatch = el("span", "chart-swatch");
           swatch.style.background = s.color || color(si, s.name);
           item.appendChild(swatch);

@@ -220,7 +220,7 @@ The project graph is a map of what depends on what, so any change can be assesse
 | asset | static/js/handovers.js | handovers.html | board filter memory and registration trigger |
 | asset | static/js/maintenance.js | legacy maintenance pages | legacy tabs, vendor panel, send/receive drawers |
 | asset | static/js/charts.js | dashboard.html, maintenance.html, maintenance_vendors.html | shared SVG charts: ring, ranked bars, columns, sparkline, tooltip (no library) |
-| asset | static/js/dashboard_charts.js | dashboard.html | handover per-day columns and sparklines over charts.js |
+| asset | static/js/dashboard_charts.js | dashboard.html | handover per-day columns over charts.js (other dashboard charts call charts.js directly from dashboard.js) |
 | asset | static/js/maintenance_dashboard.js | maintenance.html | maintenance KPIs and charts (monthly sent/returned, at vendors, open by model/fault/company) |
 | asset | static/js/maintenance_devices.js | maintenance_devices.html | device intake, filters, batch send/receive with per-device vendor work, History tab by day |
 | asset | static/js/maintenance_vendors.js | maintenance_vendors.html | vendor filter chips, analytics charts, comparison table and directory |

@@ -148,44 +148,41 @@
     if (within) within.textContent = tiles.within_24h_percent == null ? "—" : Math.round(tiles.within_24h_percent) + "%";
   }
 
-  function clickableCell(value, filter, company) {
-    var cell = portal.el("td", "table-cell");
-    var button = portal.el("button", "cell-button", String(value || 0));
-    button.type = "button";
-    button.setAttribute("data-filter", filter);
-    if (company) button.setAttribute("data-company-filter", company);
-    cell.appendChild(button);
-    return cell;
-  }
+  var COMPANY_SERIES = [
+    { name: "Ready", key: "ready", filter: "ready" },
+    { name: "Done", key: "complete", filter: "complete" },
+    { name: "Open", key: "not_complete", filter: "not_complete" },
+    { name: "Waiting", key: "waiting_user", filter: "waiting_user" },
+  ];
 
   function renderCompanies(data) {
-    var body = document.querySelector("[data-company-table]");
-    if (!body) return;
-    body.textContent = "";
-    (data.by_company || []).forEach(function (row) {
-      var tr = portal.el("tr", "table-row");
-      var head = portal.el("td", "table-cell", row.company);
-      tr.appendChild(head);
-      ["ready", "complete", "not_complete", "waiting_user"].forEach(function (key) {
-        tr.appendChild(clickableCell(row[key], key, row.company));
-      });
-      body.appendChild(tr);
+    var rows = data.by_company || [];
+    var host = document.querySelector('[data-chart="company"]');
+    if (!host || !window.charts) return;
+    window.charts.columns(host, {
+      labels: rows.map(function (row) { return row.company; }),
+      series: COMPANY_SERIES.map(function (series, index) {
+        return {
+          name: series.name,
+          values: rows.map(function (row) { return row[series.key] || 0; }),
+          color: window.charts.color(index, series.name),
+          filter: series.filter,
+        };
+      }),
+      stacked: false,
+      height: 200,
+      ariaLabel: "Handovers per company by status: " + rows.map(function (row) {
+        return row.company + " " + COMPANY_SERIES.map(function (series) {
+          return series.name + " " + (row[series.key] || 0);
+        }).join(", ");
+      }).join("; "),
+      emptyText: "No handovers in this period",
+      hitAttrs: function (label) { return { "data-filter": "not_complete", "data-company-filter": label }; },
+      legendAttrs: function (series) {
+        var found = COMPANY_SERIES.find(function (item) { return item.name === series.name; });
+        return { "data-filter": found.filter };
+      },
     });
-  }
-
-  function barRow(label, value, max, filter, company) {
-    var button = portal.el("button", "bar-button");
-    button.type = "button";
-    button.setAttribute("data-filter", filter);
-    if (company) button.setAttribute("data-company-filter", company);
-    button.appendChild(portal.el("span", "bar-label", label));
-    var track = portal.el("span", "bar-track");
-    var fill = portal.el("span", "bar-fill");
-    fill.style.width = (max ? Math.round((value / max) * 100) : 0) + "%";
-    track.appendChild(fill);
-    button.appendChild(track);
-    button.appendChild(portal.el("span", "bar-count", String(value)));
-    return button;
   }
 
   function renderReady(data) {
@@ -202,32 +199,24 @@
       });
     }
     var models = document.querySelector("[data-ready-models]");
-    if (!models) return;
-    models.textContent = "";
-    (data.ready_by_model || []).forEach(function (model) {
-      var button = portal.el("button", "model-row");
-      button.type = "button";
-      button.setAttribute("data-filter", "ready");
-      button.appendChild(portal.el("span", "truncate", model.model));
-      button.appendChild(portal.el("span", "muted", String(model.total)));
-      models.appendChild(button);
+    if (!models || !window.charts) return;
+    window.charts.bars(models, (data.ready_by_model || []).map(function (model) {
+      return { name: model.model, count: model.total };
+    }), {
+      itemAttrs: function () { return { "data-filter": "ready" }; },
+      emptyText: "—",
     });
   }
 
   function renderMissing(data) {
     var host = document.querySelector("[data-missing-bars]");
-    if (!host) return;
-    host.textContent = "";
-    var rows = data.missing_parts || [];
-    if (!rows.length) {
-      host.appendChild(portal.el("p", "muted", "—"));
-      return;
-    }
-    var max = Math.max.apply(null, rows.map(function (row) { return row.count; }));
-    rows.forEach(function (row) {
-      var button = barRow(row.title, row.count, max, "missing");
-      button.setAttribute("data-stage", row.stage);
-      host.appendChild(button);
+    if (!host || !window.charts) return;
+    window.charts.bars(host, (data.missing_parts || []).map(function (row) {
+      return { name: row.title, count: row.count, stage: row.stage };
+    }), {
+      showShare: true,
+      emptyText: "Nothing missing",
+      itemAttrs: function (item) { return { "data-filter": "missing", "data-stage": item.stage }; },
     });
   }
 
@@ -285,40 +274,15 @@
   }
 
   function renderEngineers(data) {
-    var body = document.querySelector("[data-engineer-table]");
-    if (!body) return;
-    body.textContent = "";
-    var rows = data.by_engineer || [];
-    if (!rows.length) {
-      var emptyRow = portal.el("tr", "table-row");
-      var cell = portal.el("td", "table-cell", "—");
-      cell.colSpan = 3;
-      emptyRow.appendChild(cell);
-      body.appendChild(emptyRow);
-      return;
-    }
-    var maxOpen = Math.max.apply(null, rows.map(function (row) { return row.open; }));
-    rows.forEach(function (row) {
-      var tr = portal.el("tr", "table-row");
-      tr.appendChild(portal.el("td", "table-cell", row.name));
-      var openCell = portal.el("td", "table-cell");
-      var openButton = portal.el("button", "cell-button", String(row.open));
-      openButton.type = "button";
-      openButton.setAttribute("data-filter", "engineer");
-      openButton.setAttribute("data-engineer", row.name);
-      openCell.appendChild(openButton);
-      var bar = portal.el("span", "engineer-bar");
-      bar.style.width = (maxOpen ? Math.round((row.open / maxOpen) * 100) : 0) + "%";
-      openCell.appendChild(bar);
-      tr.appendChild(openCell);
-      var doneCell = portal.el("td", "table-cell");
-      var doneButton = portal.el("button", "cell-button", String(row.completed_in_period));
-      doneButton.type = "button";
-      doneButton.setAttribute("data-filter", "engineer");
-      doneButton.setAttribute("data-engineer", row.name);
-      doneCell.appendChild(doneButton);
-      tr.appendChild(doneCell);
-      body.appendChild(tr);
+    var host = document.querySelector("[data-engineer-bars]");
+    if (!host || !window.charts) return;
+    window.charts.bars(host, (data.by_engineer || []).map(function (row) {
+      return { name: row.name, count: row.open, done: row.completed_in_period || 0 };
+    }), {
+      keepZero: true,
+      emptyText: "No engineers yet",
+      valueText: function (item) { return window.charts.fmt(item.count) + " open · " + window.charts.fmt(item.done) + " done"; },
+      itemAttrs: function (item) { return { "data-filter": "engineer", "data-engineer": item.name }; },
     });
   }
 

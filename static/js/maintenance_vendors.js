@@ -166,8 +166,21 @@
       renderKpis();
       renderCharts();
       renderComparison();
-    }).catch(function (error) { portal.toast(error.message, "error"); })
+    }, showUnavailable).catch(function (error) { portal.toast(error.message, "error"); })
       .then(function () { document.body.removeAttribute("aria-busy"); });
+  }
+
+  // KPIs stay as a dash; every chart host says why it is empty (one toast at most).
+  function showUnavailable(error) {
+    data = null;
+    ["sent", "returned", "at_vendor_now", "overdue_now", "median_days"].forEach(function (name) { setKpi(name, "—"); });
+    var message = "Vendor figures are unavailable (" + error.message + "). Restart the portal so it runs the latest version.";
+    ["vendor-monthly", "vendor-models", "vendor-faults", "vendor-turnaround"].forEach(function (name) {
+      var node = portal.$('[data-chart="' + name + '"]');
+      if (node) charts.empty(node, message);
+    });
+    charts.empty(analytics, message);
+    portal.toast("Vendor figures are unavailable.", "error");
   }
 
   function load() {

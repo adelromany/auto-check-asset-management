@@ -492,7 +492,11 @@
     if (!state.history) { box.textContent = ""; box.appendChild(node("div", "empty", "Loading…")); }
     return portal.request("/api/maintenance/history?days=" + encodeURIComponent(range))
       .then(function (days) { state.history = days || []; state.historyRange = range; updateFilterOptions(); renderHistory(); })
-      .catch(function (error) { box.textContent = ""; box.appendChild(node("div", "empty", error.message)); })
+      .catch(function (error) {
+        box.textContent = "";
+        var missing = error.status === 404 || error.status === 405;
+        box.appendChild(node("div", "empty", missing ? "History is unavailable. Restart the portal so it runs the latest version." : error.message));
+      })
       .then(function () { box.removeAttribute("aria-busy"); });
   }
 

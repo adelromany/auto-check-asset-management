@@ -147,6 +147,28 @@ async def test_phase06_other_reason_requires_details(api: ApiHarness) -> None:
     assert response.json()["detail"] == "Details are required for Other."
 
 
+async def test_cases_list_rows_carry_fault_category_and_reason_text(
+    api: ApiHarness,
+) -> None:
+    reasons = await api.client.get("/api/maintenance/reasons")
+    screen = next(item for item in reasons.json() if item["name"] == "Screen")
+    created = await api.client.post(
+        "/api/maintenance/cases",
+        json={
+            "serial": "SN-10",
+            "reason_id": screen["id"],
+            "reason_text": "Cracked corner",
+        },
+    )
+    assert created.status_code == 201, created.text
+    listed = await api.client.get("/api/maintenance/cases")
+    row = next(
+        item for item in listed.json() if item["case_id"] == created.json()["id"]
+    )
+    assert row["fault"] == "Screen"
+    assert row["reason"] == "Cracked corner"
+
+
 async def test_phase06_reasons_are_ordered_with_other_last(api: ApiHarness) -> None:
     response = await api.client.get("/api/maintenance/reasons")
     assert response.status_code == 200
