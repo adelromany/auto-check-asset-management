@@ -126,3 +126,15 @@ def test_real_templates_receive_hardware() -> None:
         text = html.unescape(_document_text(fill_form(source.read_bytes(), engineer="Alex", hardware=hardware)))
         assert hardware["serial"] in text and hardware["model"] in text
         assert hardware["processor"] in text and hardware["ram"] in text
+
+
+
+def test_hardware_cells_start_with_a_left_to_right_mark() -> None:
+    """RTL template cells must not reorder "477 GB SSD" into "GB SSD 477"."""
+    hardware = {"ram": "16 GB", "disk": "477 GB SSD"}
+    for name in ("B.tech.docx", "Mylo.docx"):
+        source = Path("forms") / name
+        text = html.unescape(_document_text(fill_form(source.read_bytes(), engineer="Alex", hardware=hardware)))
+        assert "\u200e16 GB" in text
+        if name == "B.tech.docx":  # the Mylo form has no Hard Disk row
+            assert "\u200e477 GB SSD" in text

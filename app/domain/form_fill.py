@@ -9,6 +9,7 @@ from io import BytesIO
 from xml.sax.saxutils import escape
 
 PLACEHOLDER = "{{ENGINEER}}"
+LRM = "\u200e"  # Unicode left-to-right mark
 
 
 class TemplateError(ValueError):
@@ -149,7 +150,9 @@ def _fill_row(row: bytes, hardware: dict[str, str]) -> bytes:
     if not paragraphs:
         return row
     paragraph = paragraphs[0]
-    replacement = _replace_text(paragraph.group(0), hardware[key])
+    # The template cells are right-to-left: without a leading left-to-right
+    # mark Word shows "477 GB SSD" as "GB SSD 477" (bidi reordering).
+    replacement = _replace_text(paragraph.group(0), LRM + hardware[key])
     cell = target.group(0)
     cell = cell[:paragraph.start()] + replacement + cell[paragraph.end():]
     return row[:target.start()] + cell + row[target.end():]
