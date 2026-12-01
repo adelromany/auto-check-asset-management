@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>07 — UI/UX Principles</title><link rel="stylesheet" href="assets/visual.css"><script defer src="assets/visual.js"></script></head><body data-page="principle"><header class="site-header"><a href="index.html">Principles</a><strong>H-Caliper Principles</strong><label class="search-label">Search this principle <input data-search type="search" aria-label="Search principle"></label><button type="button" data-theme>Theme</button><button type="button" data-toggle-rail aria-expanded="true">Hide contents</button></header><div class="layout"><nav class="toc-rail" aria-label="Contents"><strong>On this page</strong><a class="toc-level-2" href="#consistency">Consistency</a><a class="toc-level-2" href="#vocabulary">Vocabulary</a><a class="toc-level-2" href="#hierarchy-and-flow">Hierarchy and flow</a><a class="toc-level-2" href="#states-and-feedback">States and feedback</a><a class="toc-level-2" href="#accessibility">Accessibility</a><a class="toc-level-2" href="#safety">Safety</a><a class="toc-level-2" href="#shell-keyboard-and-honesty">Shell, keyboard and honesty</a></nav><main class="principle-main"><p class="generated">Generated from <code>07-ui-ux-principles.md</code> · SHA-256 787d49b80cac</p><h1 id="07-uiux-principles" dir="auto">07 — UI/UX Principles</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>07 — UI/UX Principles</title><link rel="stylesheet" href="assets/visual.css"><script defer src="assets/visual.js"></script></head><body data-page="principle"><header class="site-header"><a href="index.html">Principles</a><strong>H-Caliper Principles</strong><label class="search-label">Search this principle <input data-search type="search" aria-label="Search principle"></label><button type="button" data-theme>Theme</button><button type="button" data-toggle-rail aria-expanded="true">Hide contents</button></header><div class="layout"><nav class="toc-rail" aria-label="Contents"><strong>On this page</strong><a class="toc-level-2" href="#consistency">Consistency</a><a class="toc-level-2" href="#vocabulary">Vocabulary</a><a class="toc-level-2" href="#hierarchy-and-flow">Hierarchy and flow</a><a class="toc-level-2" href="#states-and-feedback">States and feedback</a><a class="toc-level-2" href="#accessibility">Accessibility</a><a class="toc-level-2" href="#safety">Safety</a><a class="toc-level-2" href="#shell-keyboard-and-honesty">Shell, keyboard and honesty</a></nav><main class="principle-main"><p class="generated">Generated from <code>07-ui-ux-principles.md</code> · SHA-256 9232f5d5f983</p><h1 id="07-uiux-principles" dir="auto">07 — UI/UX Principles</h1>
 <p dir="auto">The UI is server-rendered Jinja + vanilla JS, styled by Tailwind v4 with the shadcn token architecture already in <code>styles/app.css</code>. It must stay one consistent system.</p>
 <h2 id="consistency" dir="auto">Consistency</h2>
 <ul>
@@ -16,7 +16,7 @@
 </ul>
 <h2 id="vocabulary" dir="auto">Vocabulary</h2>
 <ul>
-<li dir="auto">UIX-06 Use Snipe-IT words on screen: Checkout / Checkin. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right.
+<li dir="auto">UIX-06 Use Snipe-IT words on screen: Checkout / Check in. One label per concept, everywhere. Serial numbers are labelled "Serial", always in a monospace style, always left-to-right. Maintenance glossary (D-86): states Needs maintenance / At vendor / Returned; the fault field is "Fault"; batch actions are "Send to vendor" / "Receive from vendor". Handover types are "Device only / Device + user / User not ready" and the ready outcome is "Ready device" (D-89).
 </ul>
 <h2 id="hierarchy-and-flow" dir="auto">Hierarchy and flow</h2>
 <ul>
@@ -28,7 +28,7 @@
 </li><li>
 <li dir="auto">UIX-10 Forms are a single column. Group fields with whitespace rather than nested boxes.
 </li><li>
-<li dir="auto">UIX-20 The product has four destinations: <code>/</code> (Dashboard KPIs and attention), <code>/handovers</code> (kanban board, filters, registration drawer), <code>/maintenance</code> (needs / in / returned board, vendor panel, at-vendors table) and <code>/sync</code> (agent device check). Case pages are <code>/handovers/{id}</code> and <code>/maintenance/{id}</code>, each with <code>/history</code>. Older URLs (<code>/dashboard</code>, <code>/cases</code>, <code>/new</code>, <code>/device-check</code>) answer <code>308</code> and keep their query string.
+<li dir="auto">UIX-20 The product has four destinations: <code>/</code> (Dashboard KPIs and attention), <code>/handovers</code> (kanban board, filters, registration drawer; <code>/handovers/analytics</code> is its charts page, reached from the rail item "Analytics" and the dashboard link "Analytics →"), <code>/maintenance</code> (needs / in / returned board, vendor panel, at-vendors table) and <code>/sync</code> (agent device check). Case pages are <code>/handovers/{id}</code> and <code>/maintenance/{id}</code>, each with <code>/history</code>. Older URLs (<code>/dashboard</code>, <code>/cases</code>, <code>/new</code>, <code>/device-check</code>) answer <code>308</code> and keep their query string.
 </li><li>
 <li dir="auto">UIX-21 The printable report includes an explicit <code>[Company legal text goes here]</code> placeholder until the owner supplies approved wording; it must not invent legal claims.
 </li><li>
@@ -36,7 +36,7 @@
 </li><li>
 <li dir="auto">UIX-23 The accent is the <code>b_labs</code> teal and the neutrals are charcoal in both themes. Status colours (success, warning, destructive) stay semantic and always carry text, never colour alone.
 </li><li>
-<li dir="auto">UIX-24 Maintenance presents the three derived states (Needs maintenance, In maintenance, Returned) as lanes, a vendor panel with "here / avg / overdue", days-at-vendor clocks, and an at-vendors table (sent, expected return, reference). A vendor ("المورد") is a company that repairs devices.
+<li dir="auto">UIX-24 Maintenance presents the three derived states (Needs maintenance, At vendor, Returned) as lanes, a vendor panel with "here / avg / overdue", days-at-vendor clocks, and an at-vendors table (sent, expected return, reference). A vendor ("المورد") is a company that repairs devices.
 </ul>
 <h2 id="states-and-feedback" dir="auto">States and feedback</h2>
 <ul>
@@ -73,4 +73,6 @@
 <li dir="auto">UIX-29 Self-host the Inter and JetBrains Mono variable fonts and their OFL licenses under <code>static/fonts/</code>; do not fetch fonts from a CDN.
 </li><li>
 <li dir="auto">UIX-30 Maintenance registration records reported issue, governed diagnosis category, priority and notes. Fresh and upgraded Alembic databases contain the default governed vendor/category lists; the UI must not depend on test-only seed hooks.
+</li><li>
+<li dir="auto">UIX-31 Charts use <code>static/js/charts.js</code> and the <code>--series-*</code> tokens only (D-84): thin marks, rounded data-ends, recessive grid, a legend or direct label for every series, hover tooltips that never hold the only copy of a value, and grey for catch-all buckets. Fold anything past six categories into "Other".
 </ul></main></div></body></html>

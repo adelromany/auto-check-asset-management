@@ -72,6 +72,22 @@ def _stage(handover, stage: Stage):
     return next(row for row in handover.stages if row.stage == stage.value)
 
 
+def _report_with_software(serial: str, **overrides):
+    payload = {
+        "serial": serial,
+        "cpu": "Intel Core i7",
+        "ram_gb": 16,
+        "disks": [{"name": "NVMe", "size_gb": 512, "type": "SSD"}],
+        "software_checks": [
+            {"id": software_id, "name": software_id, "installed": True}
+            for software_id in ("forticlient", "sccm", "intune", "office2021")
+        ],
+        "windows_activation": {"status": "Licensed", "status_code": 1},
+    }
+    payload.update(overrides)
+    return payload
+
+
 async def test_create_makes_nine_pending_stages_and_one_event(service) -> None:
     handover = await _create(service)
 
@@ -312,6 +328,67 @@ async def test_agent_report_with_matching_serial_passes_stage_three(
         if event.type == "operation_recorded"
     }
     assert {"agent_report", "software_check"} <= recorded
+
+
+async def test_agent_report_records_a_passing_entra_check_on_software(
+    service,
+) -> None:
+    handover = await _create(service, serial="SN-ENTRA")
+
+    await service.record_agent_report(
+        handover.id,
+        _report_with_software(
+            "SN-ENTRA",
+            entra_join={
+                "applicable": True,
+                "collected": True,
+                "azure_ad_joined": "YES",
+                "domain_joined": "YES",
+                "workplace_joined": "NO",
+                "tenant_name": "Contoso",
+                "tenant_id": "11111111-1111-1111-1111-111111111111",
+                "device_id": "22222222-2222-2222-2222-222222222222",
+                "device_auth_status": "SUCCESS",
+                "azure_ad_prt": "YES",
+            },
+        ),
+        actor=ENGINEER,
+    )
+
+    view = await service.get_detail(handover.id)
+    stage = next(item for item in view.stages if item.stage == "software_check")
+    assert stage.status == StageStatus.PASSED.value
+    assert stage.detail["entra_join"]["passed"] is True
+    assert stage.detail["entra_join"]["workplace_joined"] == "NO"
+    assert stage.detail["entra_join"]["tenant_name"] == "Contoso"
+
+
+async def test_agent_report_fails_software_when_entra_check_fails(service) -> None:
+    handover = await _create(service, serial="SN-ENTRA")
+
+    await service.record_agent_report(
+        handover.id,
+        _report_with_software(
+            "SN-ENTRA",
+            entra_join={
+                "applicable": True,
+                "collected": True,
+                "azure_ad_joined": "YES",
+                "domain_joined": "YES",
+                "workplace_joined": "NO",
+                "device_auth_status": "SUCCESS",
+                "azure_ad_prt": "NO",
+            },
+        ),
+        actor=ENGINEER,
+    )
+
+    view = await service.get_detail(handover.id)
+    stage = next(item for item in view.stages if item.stage == "software_check")
+    assert stage.status == StageStatus.FAILED.value
+    assert "AzureAdPrt=NO (expected YES)" in stage.reason
+    assert stage.detail["entra_join"]["failed_fields"] == ["AzureAdPrt"]
+    assert stage.detail["entra_join"]["read_only"] is True
 
 
 async def test_agent_report_with_other_serial_fails_stage_three(service) -> None:

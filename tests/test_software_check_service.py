@@ -141,3 +141,49 @@ async def test_override_survives_a_new_report(session):
     software = next(row for row in view.stages if row.stage == Stage.SOFTWARE_CHECK.value)
     assert software.status == StageStatus.NOT_DONE.value
     assert software.detail["override_reason"] == "Approved temporary exception"
+
+
+def _entra(**overrides):
+    block = {
+        "applicable": True,
+        "collected": True,
+        "azure_ad_joined": "YES",
+        "domain_joined": "YES",
+        "workplace_joined": "NO",
+        "device_auth_status": "SUCCESS",
+        "azure_ad_prt": "YES",
+    }
+    block.update(overrides)
+    return block
+
+
+async def test_reevaluate_uses_the_stored_entra_block(session):
+    core = HandoverService(session)
+    handover = await _create(session)
+
+    failing = _report()
+    failing["entra_join"] = _entra(azure_ad_prt="NO")
+    await core.record_agent_report(
+        handover.id, failing, actor="engineer@example.test"
+    )
+    view = await core.get_detail(handover.id)
+    software = next(row for row in view.stages if row.stage == Stage.SOFTWARE_CHECK.value)
+    assert software.status == StageStatus.FAILED.value
+    assert "AzureAdPrt=NO (expected YES)" in software.reason
+
+    overrides = SoftwareCheckService(session)
+    await overrides.override(
+        handover.id, reason="Waiting for the VPN profile", actor="engineer@example.test"
+    )
+
+    passing = _report()
+    passing["entra_join"] = _entra()
+    await core.record_agent_report(
+        handover.id, passing, actor="engineer@example.test"
+    )
+    view = await overrides.reevaluate(handover.id, actor="engineer@example.test")
+
+    software = next(row for row in view.stages if row.stage == Stage.SOFTWARE_CHECK.value)
+    assert software.status == StageStatus.PASSED.value
+    assert software.detail["entra_join"]["passed"] is True
+    assert software.detail["entra_join"]["workplace_joined"] == "NO"

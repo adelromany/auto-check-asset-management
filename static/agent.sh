@@ -190,7 +190,8 @@ PAYLOAD="$(cat <<JSON
   "os_arch":       $(json_str  "$OS_ARCH"),
   "ip_addresses":  $IPS_JSON,
   "agent_os":      $(json_str  "$AGENT_OS"),
-  "collected_at":  $(json_str  "$COLLECTED_AT")
+  "collected_at":  $(json_str  "$COLLECTED_AT"),
+  "entra_join":    {"applicable": false, "collected": false, "platform": $(json_str "$AGENT_OS")}
 }
 JSON
 )"

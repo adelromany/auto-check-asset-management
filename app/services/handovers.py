@@ -58,9 +58,10 @@ from app.domain.handover_rules import (
     required_operations,
 )
 from app.domain.company_rules import company_conflict, company_known
+from app.domain.entra_join import evaluate_device_compliance
 from app.domain.redaction import redact_agent_payload
 from app.domain.recipient_identity import detect_recipient
-from app.domain.software_rules import evaluate_hardware, evaluate_software
+from app.domain.software_rules import evaluate_hardware
 from app.domain.stages import (
     HandoverStatus,
     StageStatus,
@@ -791,7 +792,9 @@ class HandoverService:
 
         software_row = await self._stage_row_fresh(handover.id, Operation.SOFTWARE_CHECK)
         if software_row.status != StageStatus.NOT_DONE.value:
-            software_result = evaluate_software(redacted, config.REQUIRED_SOFTWARE_IDS)
+            software_result = evaluate_device_compliance(
+                redacted, config.REQUIRED_SOFTWARE_IDS
+            )
             software_detail = {
                 **software_result.detail,
                 "message": software_result.message,

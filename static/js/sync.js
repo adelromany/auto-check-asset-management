@@ -217,6 +217,16 @@
         var activated = payload.windows_activation.status_code === 1;
         facts.appendChild(factRow("Activation", activated ? "Activated" : "Not activated"));
       }
+      if (payload.entra_join && payload.entra_join.applicable) {
+        var entra = payload.entra_join;
+        facts.appendChild(factRow("AzureAdJoined", entra.azure_ad_joined));
+        facts.appendChild(factRow("DomainJoined", entra.domain_joined));
+        facts.appendChild(factRow("DeviceAuthStatus", entra.device_auth_status));
+        facts.appendChild(factRow("AzureAdPrt", entra.azure_ad_prt));
+        facts.appendChild(factRow("WorkplaceJoined", entra.workplace_joined));
+        facts.appendChild(factRow("Tenant", entra.tenant_name));
+        if (entra.error) facts.appendChild(factRow("Entra ID check", entra.error));
+      }
     }
     var software = document.getElementById("sync-result-software");
     if (software) {

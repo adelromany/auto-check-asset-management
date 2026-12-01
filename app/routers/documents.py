@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import config
 from app.clients.snipeit import SnipeItClient, SnipeItError
 from app.dependencies import current_user, get_session, get_snipeit_client
+from app.domain.entra_join import evaluate_entra_join
 from app.domain.errors import HandoverError
 from app.dto.handover import DocumentOut, HandoverDetail
 from app.routers.http_errors import (
@@ -55,7 +56,11 @@ async def printable_report(
 
     template = _environment.get_template("handover_report.html")
     return HTMLResponse(
-        template.render(handover=data.handover, payload=data.payload)
+        template.render(
+            handover=data.handover,
+            payload=data.payload,
+            entra=evaluate_entra_join(data.payload),
+        )
     )
 
 

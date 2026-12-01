@@ -16,7 +16,24 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(PROJECT_ROOT / ".env")
 
 APP_NAME = os.getenv("APP_NAME", "HQ Portal")
-SNIPEIT_URL = os.getenv("SNIPEIT_URL", "http://localhost:8081")
+
+
+def _normalize_snipeit_url(raw: str) -> str:
+    """Return the Snipe-IT origin; the client appends ``/api/v1/...`` itself.
+
+    Accept a pasted endpoint (``https://host/api/v1/hardware``) so a URL
+    copied from a browser or API call does not produce doubled paths.
+    """
+    url = raw.strip().rstrip("/")
+    for suffix in ("/api/v1/hardware", "/api/v1"):
+        if url.casefold().endswith(suffix):
+            return url[: -len(suffix)].rstrip("/")
+    return url
+
+
+SNIPEIT_URL = _normalize_snipeit_url(
+    os.getenv("SNIPEIT_URL", "http://localhost:8081")
+)
 SNIPEIT_TOKEN = os.getenv("SNIPEIT_TOKEN", "")
 SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL", "600"))  # 10 min default
 APP_HOST = os.getenv("APP_HOST", "localhost:8080")  # e.g. 192.168.1.50:8080

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import ssl
 import time
 import unicodedata
 from dataclasses import dataclass
@@ -19,6 +20,23 @@ from urllib.parse import urlsplit
 import httpx
 
 logger = logging.getLogger(__name__)
+
+
+def _ssl_context() -> ssl.SSLContext:
+    """TLS context that trusts the OS certificate store, plus certifi.
+
+    ``httpx`` defaults to the certifi bundle only, which cannot build a chain
+    when a server omits its intermediate certificate. The OS store can (and
+    also carries corporate roots), so use it and merge certifi on top.
+    """
+    context = ssl.create_default_context()
+    try:
+        import certifi
+
+        context.load_verify_locations(certifi.where())
+    except Exception:  # pragma: no cover - certifi ships with httpx
+        pass
+    return context
 
 
 class SnipeItError(Exception):
@@ -577,7 +595,9 @@ class SnipeItClient:
     # -- transport --------------------------------------------------------
     def _client(self) -> httpx.AsyncClient:
         if self._http_client is None:
-            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+            self._http_client = httpx.AsyncClient(
+                timeout=self._timeout, verify=_ssl_context()
+            )
             self._owns_client = True
         return self._http_client
 

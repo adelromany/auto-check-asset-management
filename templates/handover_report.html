@@ -49,7 +49,26 @@
     </section>
 
     <section class="report-section">
-      <div class="section-heading"><div><p class="eyebrow">03 / Software</p><h2>Required software</h2></div><span class="count-pill">{{ payload.software_checks|length if payload.software_checks else 0 }} checks</span></div>
+      <div class="section-heading"><div><p class="eyebrow">03 / Entra ID</p><h2>Entra ID join and authentication</h2></div>
+        {% if entra %}<span class="status-pill {% if entra.status.value == 'passed' %}status-good{% else %}status-bad{% endif %}">{{ "Pass" if entra.status.value == "passed" else "Fail" }}</span>{% else %}<span class="status-pill status-muted">Not reported</span>{% endif %}
+      </div>
+      {% if entra %}
+      <p class="detail-line"><span>Summary</span><strong>{{ entra.message }}</strong></p>
+      <div class="detail-line"><span>AzureAdJoined</span><strong>{{ entra.detail.azure_ad_joined or "-" }}</strong></div>
+      <div class="detail-line"><span>DomainJoined</span><strong>{{ entra.detail.domain_joined or "-" }}</strong></div>
+      <div class="detail-line"><span>DeviceAuthStatus</span><strong>{{ entra.detail.device_auth_status or "-" }}</strong></div>
+      <div class="detail-line"><span>AzureAdPrt</span><strong>{{ entra.detail.azure_ad_prt or "-" }}</strong></div>
+      <div class="detail-line"><span>WorkplaceJoined</span><strong>{{ entra.detail.workplace_joined or "-" }}</strong></div>
+      <div class="detail-line"><span>TenantName</span><strong>{{ entra.detail.tenant_name or "-" }}</strong></div>
+      <div class="detail-line"><span>TenantId</span><strong class="mono">{{ entra.detail.tenant_id or "-" }}</strong></div>
+      <div class="detail-line"><span>DeviceId</span><strong class="mono">{{ entra.detail.device_id or "-" }}</strong></div>
+      {% else %}
+      <p class="empty-state">Entra ID join was not reported (non-Windows agent or older agent).</p>
+      {% endif %}
+    </section>
+
+    <section class="report-section">
+      <div class="section-heading"><div><p class="eyebrow">04 / Software</p><h2>Required software</h2></div><span class="count-pill">{{ payload.software_checks|length if payload.software_checks else 0 }} checks</span></div>
       {% if payload.software_checks %}
       <div class="table-wrap"><table class="software-table">
         <thead><tr><th>Application</th><th>Result</th><th>Version</th><th>Source</th></tr></thead>

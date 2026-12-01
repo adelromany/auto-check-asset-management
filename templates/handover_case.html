@@ -69,6 +69,23 @@
           {% for check in agent_report.software_checks %}<li class="device-software-item"><span class="device-software-name">{{ check.name or check.id or 'Unknown software' }}{% if check.version %}<small>{{ check.version }}</small>{% endif %}</span><span class="badge {{ 'badge-success' if check.installed else 'badge-destructive' }}">{{ 'Installed' if check.installed else 'Missing' }}</span></li>{% endfor %}
         </ul></div>
         {% endif %}
+        {% if agent_report.entra_join and agent_report.entra_join.applicable %}
+        {% set entra = agent_report.entra_join %}
+        <div class="stack-sm">
+          <h3 class="drawer-sub">Entra ID join{% if entra_check %} <span class="badge {{ 'badge-success' if entra_check.status.value == 'passed' else 'badge-destructive' }}">{{ 'Pass' if entra_check.status.value == 'passed' else 'Fail' }}</span>{% endif %}</h3>
+          {% if entra_check %}<p class="muted">{{ entra_check.message }}</p>{% endif %}
+          <dl class="device-report-grid">
+            <div class="device-report-card"><dt class="device-report-label">AzureAdJoined</dt><dd class="device-report-value {{ 'state-ok' if (entra.azure_ad_joined or '')|upper == 'YES' else 'state-fail' }}">{{ entra.azure_ad_joined or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">DomainJoined</dt><dd class="device-report-value {{ 'state-ok' if (entra.domain_joined or '')|upper == 'YES' else 'state-fail' }}">{{ entra.domain_joined or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">DeviceAuthStatus</dt><dd class="device-report-value {{ 'state-ok' if (entra.device_auth_status or '')|upper == 'SUCCESS' else 'state-fail' }}">{{ entra.device_auth_status or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">AzureAdPrt</dt><dd class="device-report-value {{ 'state-ok' if (entra.azure_ad_prt or '')|upper == 'YES' else 'state-fail' }}">{{ entra.azure_ad_prt or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">WorkplaceJoined</dt><dd class="device-report-value">{{ entra.workplace_joined or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">TenantName</dt><dd class="device-report-value">{{ entra.tenant_name or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">TenantId</dt><dd class="device-report-value mono">{{ entra.tenant_id or '-' }}</dd></div>
+            <div class="device-report-card"><dt class="device-report-label">DeviceId</dt><dd class="device-report-value mono">{{ entra.device_id or '-' }}</dd></div>
+          </dl>
+        </div>
+        {% endif %}
         {% endif %}
       </div>
     </div>

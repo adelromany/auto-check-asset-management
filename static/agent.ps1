@@ -38,7 +38,7 @@ function Safe-Get {
 # SECTION 1 — HARDWARE
 # ==============================================================================
 
-Write-Host "  [1/3] Collecting hardware information..." -ForegroundColor Gray
+Write-Host "  [1/4] Collecting hardware information..." -ForegroundColor Gray
 
 $cs    = Safe-Get { Get-CimInstance Win32_ComputerSystem }
 $bios  = Safe-Get { Get-CimInstance Win32_BIOS }
@@ -121,7 +121,7 @@ if ($nics) {
 # SECTION 2 — WINDOWS ACTIVATION
 # ==============================================================================
 
-Write-Host "  [2/3] Checking Windows activation..." -ForegroundColor Gray
+Write-Host "  [2/4] Checking Windows activation..." -ForegroundColor Gray
 
 $activationInfo = @{
     status       = "Unknown"
@@ -175,10 +175,119 @@ catch {
 }
 
 # ==============================================================================
-# SECTION 3 — SOFTWARE INVENTORY
+# SECTION 3 — ENTRA ID JOIN AND AUTHENTICATION (read-only)
+# ==============================================================================
+#
+# dsregcmd /status only reports device state. This section never joins,
+# leaves, registers or repairs anything: on failure it records the values and
+# tells the engineer which fields did not match.
+
+Write-Host "  [3/4] Checking Entra ID join..." -ForegroundColor Gray
+
+function Get-DsregStatusLines {
+    # Prefer this shell. If the command returns nothing and we are not
+    # elevated, retry once through an elevated PowerShell (UAC prompt).
+    $lines = Safe-Get { & "$env:SystemRoot\System32\dsregcmd.exe" /status 2>$null }
+    $text = (@($lines) -join "`n")
+    if ($text -match "(?im)^\s*AzureAdJoined\s*:") { return @($lines) }
+
+    $isAdmin = Safe-Get {
+        $principal = [Security.Principal.WindowsPrincipal]::new(
+            [Security.Principal.WindowsIdentity]::GetCurrent()
+        )
+        $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } -Default $false
+    if ($isAdmin) { return $null }
+
+    $temp = Join-Path $env:TEMP ("hq-dsreg-" + [guid]::NewGuid().ToString("N") + ".txt")
+    try {
+        $command = "& `"$env:SystemRoot\System32\dsregcmd.exe`" /status 2>`$null | Out-File -FilePath `"$temp`" -Encoding UTF8"
+        Start-Process -FilePath "powershell.exe" `
+            -ArgumentList @("-NoProfile", "-NonInteractive", "-Command", $command) `
+            -Verb RunAs -Wait
+        if (Test-Path $temp) {
+            $elevated = @(Get-Content $temp)
+            if ((@($elevated) -join "`n") -match "(?im)^\s*AzureAdJoined\s*:") {
+                return $elevated
+            }
+        }
+    } catch {
+        return $null
+    } finally {
+        if (Test-Path $temp) { Remove-Item $temp -Force -ErrorAction SilentlyContinue }
+    }
+    return $null
+}
+
+$entraFields = [ordered]@{
+    azure_ad_joined    = "AzureAdJoined"
+    domain_joined      = "DomainJoined"
+    workplace_joined   = "WorkplaceJoined"
+    tenant_name        = "TenantName"
+    tenant_id          = "TenantId"
+    device_id          = "DeviceId"
+    device_auth_status = "DeviceAuthStatus"
+    azure_ad_prt       = "AzureAdPrt"
+}
+
+$entraInfo = @{ applicable = $true; collected = $false }
+$entraExpected = [ordered]@{
+    azure_ad_joined    = "YES"
+    domain_joined      = "YES"
+    device_auth_status = "SUCCESS"
+    azure_ad_prt       = "YES"
+}
+
+$dsregLines = Get-DsregStatusLines
+$dsregValues = @{}
+foreach ($line in @($dsregLines)) {
+    if ($line -match '^\s*([A-Za-z][A-Za-z0-9_ ]*?)\s*:\s*(.*?)\s*$') {
+        $key = $matches[1].Trim().ToLowerInvariant()
+        $value = $matches[2].Trim()
+        if ($key -and $value) { $dsregValues[$key] = $value }
+    }
+}
+
+$entraFound = 0
+foreach ($field in $entraFields.GetEnumerator()) {
+    $value = $dsregValues[$field.Value.ToLowerInvariant()]
+    if ([string]::IsNullOrWhiteSpace($value)) {
+        $entraInfo[$field.Key] = $null
+    } else {
+        $entraInfo[$field.Key] = $value
+        $entraFound++
+    }
+}
+$entraInfo.collected = $entraFound -gt 0
+if (-not $entraInfo.collected) {
+    $entraInfo.error = "dsregcmd /status returned no readable output (it may need an elevated PowerShell)"
+}
+
+$entraFailed = @()
+foreach ($field in $entraExpected.GetEnumerator()) {
+    $actual = [string]$entraInfo[$field.Key]
+    if ($actual.ToUpperInvariant() -ne $field.Value) {
+        $shown = if ([string]::IsNullOrWhiteSpace($actual)) { "missing" } else { $actual }
+        $entraFailed += "$($field.Key)=$shown (expected $($field.Value))"
+    }
+}
+$entraPassed = $entraInfo.collected -and $entraFailed.Count -eq 0
+
+if (-not $entraInfo.collected) {
+    Write-Host "  Entra ID join: COULD NOT CHECK — $($entraInfo.error)" -ForegroundColor Yellow
+} elseif ($entraPassed) {
+    Write-Host "  Entra ID join: PASS" -ForegroundColor Green
+} else {
+    Write-Host "  Entra ID join: FAIL" -ForegroundColor Red
+    foreach ($miss in $entraFailed) { Write-Host "    - $miss" -ForegroundColor Red }
+}
+Write-Host "    WorkplaceJoined=$($entraInfo.workplace_joined)  Tenant=$($entraInfo.tenant_name)  DeviceId=$($entraInfo.device_id)" -ForegroundColor DarkGray
+
+# ==============================================================================
+# SECTION 4 — SOFTWARE INVENTORY
 # ==============================================================================
 
-Write-Host "  [3/3] Scanning installed software..." -ForegroundColor Gray
+Write-Host "  [4/4] Scanning installed software..." -ForegroundColor Gray
 
 # ── Registry uninstall hives (32-bit and 64-bit, machine and user) ────────────
 
@@ -466,6 +575,8 @@ $payload = @{
     # Phase 3
     software_checks    = $softwareChecks
     windows_activation = $activationInfo
+    # Read-only Entra ID join and authentication check (dsregcmd /status)
+    entra_join         = $entraInfo
 }
 
 $json = $payload | ConvertTo-Json -Depth 6

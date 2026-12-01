@@ -358,7 +358,7 @@ def test_device_history_cards_and_print_action(headless_chrome, case_board) -> N
         page.on("download", lambda download: downloads.append(download))
         page.locator("[data-print-form]").click()
         page.locator("[data-form-error]").wait_for(state="visible")
-        assert page.locator("[data-form-error]").inner_text() == "PDF printing needs LibreOffice on the server \u2014 Word file downloaded instead."
+        assert page.locator("[data-form-error]").inner_text() == "PDF printing is not available on the server (needs Microsoft Word or LibreOffice) \u2014 Word file downloaded instead."
     finally:
         page.close()
 

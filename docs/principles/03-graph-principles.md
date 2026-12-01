@@ -50,7 +50,8 @@ The project graph is a map of what depends on what, so any change can be assesse
 | module | app/domain/handover_analytics.py | domain | pure handover analytics: totals, monthly by reason, models, makers, departments, job titles, companies, engineers, weekday, time to complete, replacements (D-92) |
 | module | app/domain/maintenance_costs.py | domain | pure VAT arithmetic for maintenance prices (EGP, 2 decimals) |
 | module | app/domain/model_names.py | domain | pure canonical model name (Snipe-IT style, no maker word) |
-  | module | app/domain/software_rules.py | domain | pure hardware, required software and activation evaluators |
+| module | app/domain/software_rules.py | domain | pure hardware, required software and activation evaluators |
+| module | app/domain/entra_join.py | domain | pure read-only Entra ID join and authentication evaluator (dsregcmd /status) |
 | module | app/domain/errors.py | domain | typed handover workflow exceptions |
 | module | app/domain/redaction.py | domain | strip windows_activation.partial_key before storage |
 | module | app/domain/recipient_identity.py | domain | interactive domain-user detection and engineer match |

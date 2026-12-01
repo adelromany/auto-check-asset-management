@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import config
 from app.dependencies import current_user, get_session
 from app.domain.catalog import CaseKind, Operation, OPERATION_TITLES, lanes_for
+from app.domain.entra_join import evaluate_entra_join
 from app.domain.errors import HandoverNotFound
 from app.domain.model_names import canonical_model
 from app.domain.handover_rules import (
@@ -747,6 +748,9 @@ async def _case_response(request: Request, view, nav: str, session: AsyncSession
         missing=view.missing_steps,
         agent_report=(report.payload if report is not None else None),
         has_agent_report=report is not None,
+        entra_check=(
+            evaluate_entra_join(report.payload) if report is not None else None
+        ),
         serial_match=(
             report is not None
             and (report.payload.get("serial") or "").strip().upper()

@@ -243,6 +243,70 @@ async def test_report_renders_the_stored_agent_report_without_the_partial_key(
     assert _stage(detail, "document_scanned")["status"] == "pending"
 
 
+def _entra_payload(**overrides):
+    block = {
+        "applicable": True,
+        "collected": True,
+        "azure_ad_joined": "YES",
+        "domain_joined": "YES",
+        "workplace_joined": "NO",
+        "tenant_name": "Contoso",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "device_id": "22222222-2222-2222-2222-222222222222",
+        "device_auth_status": "SUCCESS",
+        "azure_ad_prt": "YES",
+    }
+    block.update(overrides)
+    return {**AGENT_PAYLOAD, "entra_join": block}
+
+
+async def test_report_and_case_show_a_passing_entra_check(
+    docs: DocsHarness,
+) -> None:
+    handover_id = await _ready_for_scan(docs, payload=_entra_payload())
+
+    report = await docs.client.get(f"/api/handovers/{handover_id}/report")
+    assert report.status_code == 200, report.text
+    assert "Entra ID join and authentication" in report.text
+    assert "Entra ID join and authentication checks passed." in report.text
+    assert "Contoso" in report.text
+    assert "WorkplaceJoined" in report.text
+    assert "11111111-1111-1111-1111-111111111111" in report.text
+
+    case_page = await docs.client.get(f"/handovers/{handover_id}")
+    assert case_page.status_code == 200, case_page.text
+    assert "Entra ID join" in case_page.text
+    assert "Contoso" in case_page.text
+    assert "AzureAdJoined" in case_page.text
+
+
+async def test_report_names_each_failed_entra_field(docs: DocsHarness) -> None:
+    handover_id = await _ready_for_scan(
+        docs,
+        payload=_entra_payload(
+            azure_ad_joined="NO",
+            domain_joined="NO",
+            device_auth_status="FAILED",
+            azure_ad_prt="NO",
+        ),
+    )
+
+    response = await docs.client.get(f"/api/handovers/{handover_id}/report")
+
+    assert response.status_code == 200, response.text
+    body = response.text
+    for line in (
+        "AzureAdJoined=NO (expected YES)",
+        "DomainJoined=NO (expected YES)",
+        "DeviceAuthStatus=FAILED (expected SUCCESS)",
+        "AzureAdPrt=NO (expected YES)",
+    ):
+        assert line in body
+    assert "Entra ID join check failed" in body
+    # WorkplaceJoined=NO is recorded but is not a failure on a hybrid device.
+    assert "WorkplaceJoined" in body
+
+
 async def test_report_without_an_agent_report_is_404(
     docs: DocsHarness,
 ) -> None:

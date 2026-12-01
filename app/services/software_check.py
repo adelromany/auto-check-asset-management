@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config
+from app.domain.entra_join import evaluate_device_compliance
 from app.domain.errors import SoftwareCheckConflict
-from app.domain.software_rules import evaluate_software
 from app.domain.stages import Stage, StageStatus
 from app.repositories.events import EventRepository
 from app.repositories.handovers import HandoverRepository
@@ -79,7 +79,9 @@ class SoftwareCheckService:
                 "software_check cannot be re-evaluated because no agent report exists."
             )
 
-        result = evaluate_software(report.payload, config.REQUIRED_SOFTWARE_IDS)
+        result = evaluate_device_compliance(
+            report.payload, config.REQUIRED_SOFTWARE_IDS
+        )
         row.status = result.status.value
         row.reason = result.message if result.status is StageStatus.FAILED else None
         row.detail = {**result.detail, "message": result.message}

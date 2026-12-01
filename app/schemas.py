@@ -29,3 +29,6 @@ class AgentPayload(BaseModel):
     # [{id, name, installed: bool, version: str|None, method: str}]
     windows_activation:  Optional[dict] = None
     # {status: str, status_code: int, product_name: str, partial_key: str}
+    entra_join:          Optional[dict] = None
+    # {applicable, collected, azure_ad_joined, domain_joined, workplace_joined,
+    #  tenant_name, tenant_id, device_id, device_auth_status, azure_ad_prt, error}
